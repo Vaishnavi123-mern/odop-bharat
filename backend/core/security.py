@@ -17,6 +17,7 @@ _ph = PasswordHasher()
 _DUMMY_HASH = _ph.hash("odop-bharat-dummy-timing-guard")
 _bearer_scheme = HTTPBearer(auto_error=False)
 
+# Bounded sliding-window rate limiter (per-IP+email AND per-account to defeat XFF spoofing)
 _RATE_WINDOW_SECONDS = 300
 _RATE_MAX_IP_EMAIL = 10
 _RATE_MAX_ACCOUNT = 15
@@ -54,7 +55,12 @@ async def dummy_verify_password(plain_password: str) -> None:
     await asyncio.to_thread(_dummy)
 
 
-def _prune_and_check(bucket_key: str, max_attempts: int, detail: str) -> None:
+def _prune_and_check(
+    bucket_key: str,
+    max_attempts: int,
+    detail: str,
+    window_seconds: int = _RATE_WINDOW_SECONDS,
+) -> None:
     now = datetime.now(timezone.utc).timestamp()
     if len(_rate_buckets) > 5000:
         stale_keys = [
@@ -65,7 +71,7 @@ def _prune_and_check(bucket_key: str, max_attempts: int, detail: str) -> None:
             _rate_buckets.pop(k, None)
 
     dq = _rate_buckets[bucket_key]
-    while dq and (now - dq[0]) > _RATE_WINDOW_SECONDS:
+    while dq and (now - dq[0]) > window_seconds:
         dq.popleft()
 
     if len(dq) >= max_attempts:
@@ -74,6 +80,16 @@ def _prune_and_check(bucket_key: str, max_attempts: int, detail: str) -> None:
             detail=detail,
         )
     dq.append(now)
+
+
+def check_rate_limit(
+    bucket_key: str,
+    max_requests: int = 30,
+    window_seconds: int = 60,
+    detail: str = "Too many requests. Please slow down and try again shortly.",
+) -> None:
+    """Generic sliding-window rate limiter used across API routes."""
+    _prune_and_check(bucket_key, max_requests, detail, window_seconds=window_seconds)
 
 
 def check_login_rate_limit(client_ip: str, email_norm: str) -> None:
@@ -119,12 +135,6 @@ def create_access_token(
 
 
 def decode_access_token(token: str) -> Dict[str, Any]:
-    if len(token) > 4096:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
-        )
-
     settings = get_settings()
     try:
         payload = jwt.decode(

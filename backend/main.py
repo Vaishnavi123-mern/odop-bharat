@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from config import get_settings
 from db.indexes import ensure_indexes
 from db.mongo import close_db, connect_db
-from routes import auth, health
+from routes import auth, batches, health, passports, products, verifier
 
 MAX_JSON_BODY_BYTES = 1 * 1024 * 1024  # 1 MB cap for JSON APIs
 
@@ -22,14 +22,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 settings = get_settings()
-show_docs = settings.APP_ENV != "production" or settings.DEMO_MODE
 
 app = FastAPI(
     title="ODOP Bharat API",
     description="AI Onboarding, Cryptographic Provenance & 3D Spatial Intelligence for UP Artisans",
-    version="0.2.0",
-    docs_url="/docs" if show_docs else None,
-    redoc_url="/redoc" if show_docs else None,
+    version="0.3.0",
+    docs_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/docs",
+    redoc_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/redoc",
     lifespan=lifespan,
 )
 
@@ -53,6 +52,16 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+
+    if request.url.path.startswith(("/api/auth", "/api/verifier")):
+        response.headers["Cache-Control"] = "no-store"
+
+    if settings.APP_ENV in ("staging", "production"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+
     return response
 
 
@@ -65,5 +74,19 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 
+
+@app.exception_handler(Exception)
+async def global_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    """Prevents internal stack traces, DB URIs, or secret leakage on unexpected errors."""
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error. Please try again later."},
+    )
+
+
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(products.router)
+app.include_router(batches.router)
+app.include_router(verifier.router)
+app.include_router(passports.router)
