@@ -1,0 +1,126 @@
+from typing import Dict
+from pymongo import ASCENDING, DESCENDING
+from motor.motor_asyncio import AsyncIOMotorDatabase
+
+
+async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
+    """Idempotently creates all unique, compound, partial, and TTL indexes across all 15 collections."""
+
+    # 1. users
+    await db["users"].create_index([("email_normalized", ASCENDING)], unique=True, name="uniq_email_norm")
+    await db["users"].create_index(
+        [("phone", ASCENDING)],
+        unique=True,
+        partialFilterExpression={"phone": {"$type": "string", "$gt": ""}},
+        name="uniq_nonempty_phone",
+    )
+    await db["users"].create_index([("role", ASCENDING), ("district_id", ASCENDING)], name="idx_role_district")
+
+    # 2. revoked_tokens (TTL is cleanup only; middleware explicitly checks exp + revoked_tokens)
+    await db["revoked_tokens"].create_index([("jti", ASCENDING)], unique=True, name="uniq_revoked_jti")
+    await db["revoked_tokens"].create_index(
+        [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_revoked_tokens_exp"
+    )
+
+    # 3. artisans
+    await db["artisans"].create_index([("user_id", ASCENDING)], unique=True, name="uniq_artisan_user")
+    await db["artisans"].create_index([("district_id", ASCENDING)], name="idx_artisan_district")
+
+    # 4. products
+    await db["products"].create_index([("artisan_id", ASCENDING)], name="idx_product_artisan")
+    await db["products"].create_index(
+        [("district_id", ASCENDING), ("status", ASCENDING)], name="idx_product_dist_status"
+    )
+    await db["products"].create_index(
+        [("status", ASCENDING), ("created_at", DESCENDING)], name="idx_product_status_recent"
+    )
+
+    # 5. product_batches
+    await db["product_batches"].create_index(
+        [("artisan_id", ASCENDING), ("batch_code", ASCENDING)], unique=True, name="uniq_artisan_batch_code"
+    )
+    await db["product_batches"].create_index(
+        [("district_id", ASCENDING), ("lifecycle_status", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_verifier_queue",
+    )
+    await db["product_batches"].create_index(
+        [("artisan_id", ASCENDING), ("created_at", DESCENDING)], name="idx_artisan_batches_recent"
+    )
+
+    # 6. verification_records
+    await db["verification_records"].create_index(
+        [("batch_id", ASCENDING), ("created_at", DESCENDING)], name="idx_verif_batch_recent"
+    )
+
+    # 7. passports
+    await db["passports"].create_index([("passport_id", ASCENDING)], unique=True, name="uniq_passport_id")
+    await db["passports"].create_index([("batch_id", ASCENDING)], unique=True, name="uniq_passport_batch")
+    await db["passports"].create_index([("artisan_id", ASCENDING)], name="idx_passport_artisan")
+    await db["passports"].create_index(
+        [("trust_status", ASCENDING), ("issued_at", DESCENDING)], name="idx_passport_trust_recent"
+    )
+
+    # 8. scan_events (90-day privacy-preserving retention)
+    await db["scan_events"].create_index(
+        [("passport_id", ASCENDING), ("scanned_at", DESCENDING)], name="idx_scan_passport_recent"
+    )
+    await db["scan_events"].create_index(
+        [("scanned_at", ASCENDING)], expireAfterSeconds=90 * 24 * 3600, name="ttl_scan_events_90d"
+    )
+
+    # 9. audit_events
+    await db["audit_events"].create_index([("seq_no", ASCENDING)], unique=True, name="uniq_audit_seq")
+    await db["audit_events"].create_index(
+        [("entity_type", ASCENDING), ("entity_id", ASCENDING), ("created_at", DESCENDING)],
+        name="idx_audit_entity_recent",
+    )
+
+    # 10. audit_checkpoints
+    await db["audit_checkpoints"].create_index(
+        [("up_to_seq_no", ASCENDING)], unique=True, name="uniq_checkpoint_seq"
+    )
+
+    # 11. inquiries
+    await db["inquiries"].create_index(
+        [("buyer_user_id", ASCENDING), ("status", ASCENDING)], name="idx_inq_buyer_status"
+    )
+    await db["inquiries"].create_index(
+        [("artisan_id", ASCENDING), ("status", ASCENDING)], name="idx_inq_artisan_status"
+    )
+
+    # 12. orders
+    await db["orders"].create_index(
+        [("buyer_user_id", ASCENDING), ("status", ASCENDING)], name="idx_ord_buyer_status"
+    )
+    await db["orders"].create_index(
+        [("artisan_id", ASCENDING), ("status", ASCENDING)], name="idx_ord_artisan_status"
+    )
+
+    # 13. bulk_orders
+    await db["bulk_orders"].create_index(
+        [("buyer_user_id", ASCENDING), ("status", ASCENDING)], name="idx_bulk_buyer_status"
+    )
+    await db["bulk_orders"].create_index(
+        [("district_id", ASCENDING), ("status", ASCENDING)], name="idx_bulk_dist_status"
+    )
+
+    # 14. order_allocations
+    await db["order_allocations"].create_index(
+        [("bulk_order_id", ASCENDING), ("artisan_id", ASCENDING)], unique=True, name="uniq_bulk_artisan_alloc"
+    )
+    await db["order_allocations"].create_index(
+        [("artisan_id", ASCENDING), ("consent_status", ASCENDING)], name="idx_alloc_artisan_consent"
+    )
+    await db["order_allocations"].create_index(
+        [("reservation_expires_at", ASCENDING)], name="idx_alloc_res_expiry"
+    )
+
+    # 15. idempotency_keys
+    await db["idempotency_keys"].create_index(
+        [("key", ASCENDING), ("actor_user_id", ASCENDING)], unique=True, name="uniq_idempotency_actor"
+    )
+    await db["idempotency_keys"].create_index(
+        [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_idempotency_exp"
+    )
+
+    return {"collections_indexed": 15, "status": "ok"}
