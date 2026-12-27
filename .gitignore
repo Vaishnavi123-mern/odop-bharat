@@ -1,0 +1,43 @@
+# Environment & secrets (never commit real secrets)
+.env
+.env.*
+!**/.env.example
+
+# Private keys, certs & cloud service accounts
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*service-account*.json
+*credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.vite/
+
+# Local uploads, dumps & DB files
+uploads/
+dump/
+*.sqlite
+*.db
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log*
