@@ -4,7 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
-    """Idempotently creates all unique, compound, partial, and TTL indexes across all 15 collections."""
+    """Idempotently creates all unique, compound, partial, and TTL indexes across all 16 collections."""
 
     # 1. users
     await db["users"].create_index([("email_normalized", ASCENDING)], unique=True, name="uniq_email_norm")
@@ -85,6 +85,9 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
         [("buyer_user_id", ASCENDING), ("status", ASCENDING)], name="idx_inq_buyer_status"
     )
     await db["inquiries"].create_index(
+        [("artisan_user_id", ASCENDING), ("status", ASCENDING)], name="idx_inq_artisan_user_status"
+    )
+    await db["inquiries"].create_index(
         [("artisan_id", ASCENDING), ("status", ASCENDING)], name="idx_inq_artisan_status"
     )
 
@@ -109,7 +112,7 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
         [("bulk_order_id", ASCENDING), ("artisan_id", ASCENDING)], unique=True, name="uniq_bulk_artisan_alloc"
     )
     await db["order_allocations"].create_index(
-        [("artisan_id", ASCENDING), ("consent_status", ASCENDING)], name="idx_alloc_artisan_consent"
+        [("artisan_user_id", ASCENDING), ("consent_status", ASCENDING)], name="idx_alloc_artisan_user_consent"
     )
     await db["order_allocations"].create_index(
         [("reservation_expires_at", ASCENDING)], name="idx_alloc_res_expiry"
@@ -123,4 +126,9 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
         [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_idempotency_exp"
     )
 
-    return {"collections_indexed": 15, "status": "ok"}
+    # 16. kyc_vault (Race-proof unique constraints for UIDAI-style Aadhaar ADV Vault)
+    await db["kyc_vault"].create_index([("user_id", ASCENDING)], unique=True, name="uniq_kyc_user")
+    await db["kyc_vault"].create_index([("blind_index", ASCENDING)], unique=True, name="uniq_kyc_blind_index")
+    await db["kyc_vault"].create_index([("vault_ref_id", ASCENDING)], unique=True, name="uniq_kyc_vault_ref")
+
+    return {"collections_indexed": 16, "status": "ok"}

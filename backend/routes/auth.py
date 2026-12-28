@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from motor.motor_asyncio import AsyncIOMotorClientSession
 from pymongo.errors import DuplicateKeyError
 
-from config import get_settings
 from core.security import (
     check_login_rate_limit,
+    check_rate_limit,
     check_register_rate_limit,
     create_access_token,
     dummy_verify_password,
@@ -39,12 +39,13 @@ def _to_public_user(doc: Dict[str, Any]) -> UserPublic:
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, request: Request) -> AuthResponse:
     check_register_rate_limit(get_client_ip(request))
-    settings = get_settings()
 
-    if body.role == "verifier" and not (settings.APP_ENV == "development" or settings.DEMO_MODE):
+    # UNCONDITIONALLY block District Officer (verifier) self-registration in ALL environments.
+    # Officers are strictly Login-Only and must be pre-provisioned via `python -m db.seed_officers`.
+    if body.role == "verifier":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Verifier accounts must be provisioned by an administrator.",
+            detail="District Officer accounts cannot self-register. Use official pre-provisioned login credentials.",
         )
 
     db = get_db()
@@ -61,6 +62,7 @@ async def register(body: RegisterRequest, request: Request) -> AuthResponse:
         "password_hash": pw_hash,
         "role": body.role,
         "district_id": body.district_id,
+        "kyc_verified": False,
         "is_active": True,
         "created_at": now,
         "updated_at": now,
@@ -140,6 +142,7 @@ async def login(body: LoginRequest, request: Request) -> AuthResponse:
 
 @router.post("/logout")
 async def logout(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, str]:
+    check_rate_limit(f"logout:{user['_id']}", max_requests=20, window_seconds=60)
     await revoke_token(jti=user["_token_jti"], expires_at=user["_token_exp"])
     return {"status": "logged_out"}
 

@@ -8,9 +8,21 @@ from fastapi.responses import JSONResponse
 from config import get_settings
 from db.indexes import ensure_indexes
 from db.mongo import close_db, connect_db
-from routes import auth, batches, health, passports, products, verifier
+from routes import (
+    ai_studio,
+    auth,
+    batches,
+    commerce,
+    health,
+    inquiries,
+    kyc,
+    passports,
+    products,
+    spatial_subsidy,
+    verifier,
+)
 
-MAX_JSON_BODY_BYTES = 1 * 1024 * 1024  # 1 MB cap for JSON APIs
+MAX_JSON_BODY_BYTES = 1 * 1024 * 1024  # 1 MB hard cap for JSON APIs
 
 
 @asynccontextmanager
@@ -25,8 +37,8 @@ settings = get_settings()
 
 app = FastAPI(
     title="ODOP Bharat API",
-    description="AI Onboarding, Cryptographic Provenance & 3D Spatial Intelligence for UP Artisans",
-    version="0.3.0",
+    description="Privacy-First AI Onboarding, Cryptographic Provenance, Aadhaar ADV Vault & 3D Spatial Intelligence for UP Artisans",
+    version="0.4.2",
     docs_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/docs",
     redoc_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/redoc",
     lifespan=lifespan,
@@ -35,14 +47,25 @@ app = FastAPI(
 
 @app.middleware("http")
 async def security_and_size_middleware(request: Request, call_next) -> Response:
-    content_type = request.headers.get("content-type", "")
+    content_type = request.headers.get("content-type", "").lower()
+    is_multipart = "multipart/form-data" in content_type
     content_length = request.headers.get("content-length")
+    transfer_encoding = request.headers.get("transfer-encoding", "").lower()
+
+    # 1. Reject chunked non-multipart write requests without Content-Length (RFC 9110 411 — zero RAM / zero hang)
     if (
-        content_length
-        and content_length.isdigit()
-        and "multipart/form-data" not in content_type.lower()
-        and int(content_length) > MAX_JSON_BODY_BYTES
+        request.method in ("POST", "PUT", "PATCH")
+        and not is_multipart
+        and not content_length
+        and "chunked" in transfer_encoding
     ):
+        return JSONResponse(
+            status_code=status.HTTP_411_LENGTH_REQUIRED,
+            content={"detail": "Content-Length header is required for JSON requests."},
+        )
+
+    # 2. Fast-reject oversized declared Content-Length (> 1 MB)
+    if content_length and content_length.isdigit() and not is_multipart and int(content_length) > MAX_JSON_BODY_BYTES:
         return JSONResponse(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             content={"detail": "Request payload too large."},
@@ -53,10 +76,14 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+
     if request.url.path.startswith("/api/"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
 
-    if request.url.path.startswith(("/api/auth", "/api/verifier")):
+    if request.url.path.startswith(("/api/auth", "/api/verifier", "/api/kyc", "/api/inquiries", "/api/orders")):
         response.headers["Cache-Control"] = "no-store"
 
     if settings.APP_ENV in ("staging", "production"):
@@ -65,7 +92,7 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     return response
 
 
-# Added LAST so CORSMiddleware is outermost and attaches CORS headers even on 413 responses
+# Added LAST so CORSMiddleware is outermost and attaches CORS headers even on 411/413 responses
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -86,7 +113,12 @@ async def global_exception_handler(_request: Request, _exc: Exception) -> JSONRe
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(kyc.router)
 app.include_router(products.router)
 app.include_router(batches.router)
 app.include_router(verifier.router)
 app.include_router(passports.router)
+app.include_router(spatial_subsidy.router)
+app.include_router(ai_studio.router)
+app.include_router(inquiries.router)
+app.include_router(commerce.router)
