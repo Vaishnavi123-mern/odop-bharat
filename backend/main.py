@@ -1,8 +1,11 @@
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from config import get_settings
@@ -13,6 +16,7 @@ from routes import (
     auth,
     batches,
     commerce,
+    device_appeals,
     health,
     inquiries,
     kyc,
@@ -38,7 +42,7 @@ settings = get_settings()
 app = FastAPI(
     title="ODOP Bharat API",
     description="Privacy-First AI Onboarding, Cryptographic Provenance, Aadhaar ADV Vault & 3D Spatial Intelligence for UP Artisans",
-    version="0.4.2",
+    version="0.4.3",
     docs_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/docs",
     redoc_url=None if (settings.APP_ENV == "production" and not settings.DEMO_MODE) else "/redoc",
     lifespan=lifespan,
@@ -92,13 +96,19 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     return response
 
 
-# Added LAST so CORSMiddleware is outermost and attaches CORS headers even on 411/413 responses
+# DNS Rebinding / Host Header Injection defense
+_env_hosts = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+_cors_hosts = [urlparse(u).hostname for u in settings.cors_origin_list if urlparse(u).hostname]
+_allowed_hosts = sorted(set(["127.0.0.1", "localhost", "testserver", "*.onrender.com", *_env_hosts, *_cors_hosts]))
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_allowed_hosts)
+
+# Added LAST so CORSMiddleware is outermost and attaches CORS headers even on 411/413/403 responses
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
+    allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Device-ID"],
 )
 
 
@@ -113,6 +123,7 @@ async def global_exception_handler(_request: Request, _exc: Exception) -> JSONRe
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(device_appeals.router)
 app.include_router(kyc.router)
 app.include_router(products.router)
 app.include_router(batches.router)

@@ -21,6 +21,7 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 _RATE_WINDOW_SECONDS = 300
 _RATE_MAX_IP_EMAIL = 10
 _RATE_MAX_ACCOUNT = 15
+_RATE_MAX_LOGIN_IP = 25  # Global per-IP Password Spraying cap across distinct emails
 _RATE_MAX_REGISTER_IP = 10
 _rate_buckets: Dict[str, Deque[float]] = defaultdict(deque)
 
@@ -94,6 +95,7 @@ def check_rate_limit(
 
 def check_login_rate_limit(client_ip: str, email_norm: str) -> None:
     msg = "Too many login attempts. Please wait 5 minutes and try again."
+    _prune_and_check(f"login:ip:{client_ip}", _RATE_MAX_LOGIN_IP, msg)
     _prune_and_check(f"login:ip_email:{client_ip}:{email_norm}", _RATE_MAX_IP_EMAIL, msg)
     _prune_and_check(f"login:acct:{email_norm}", _RATE_MAX_ACCOUNT, msg)
 

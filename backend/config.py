@@ -1,11 +1,11 @@
 import json
-import re  # <-- ADDED
+import re
 from functools import lru_cache
 from typing import Dict, List, Literal, Set
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-KEY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")  # <-- ADDED
+KEY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 
 class Settings(BaseSettings):
@@ -26,6 +26,18 @@ class Settings(BaseSettings):
     JWT_SECRET: str = Field(default="dev-insecure-jwt-secret-change-in-prod", repr=False)
     JWT_ALGORITHM: Literal["HS256"] = "HS256"
     JWT_EXPIRE_MINUTES: int = Field(default=720, ge=5, le=10080)
+
+    # Email OTP MFA & Gmail SMTP Settings
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = Field(default="", repr=False)
+    SMTP_FROM_NAME: str = "ODOP Bharat Security"
+    # Optional real inbox to receive OTPs for virtual seeded @odopbharat.gov.in officers (defaults to SMTP_USER)
+    OFFICER_OTP_FORWARD_EMAIL: str = ""
+    OTP_EXPIRE_SECONDS: int = Field(default=300, ge=60, le=900)
+    OTP_MAX_ATTEMPTS: int = Field(default=5, ge=3, le=10)
+    ENABLE_DNS_EMAIL_CHECK: bool = True
 
     # QR Passport Key Ring (zero-downtime key rotation)
     QR_ACTIVE_KEY_ID: str = "k1"
@@ -66,7 +78,7 @@ class Settings(BaseSettings):
             secret = str(v)
             if not key_id or not secret:
                 raise ValueError("Every key_id and secret in QR_KEYS_JSON must be non-empty")
-            if not KEY_ID_RE.match(key_id):  # <-- ADDED
+            if not KEY_ID_RE.match(key_id):
                 raise ValueError(
                     f"Invalid QR key_id '{key_id}': only A-Z, a-z, 0-9, _, - allowed"
                 )
@@ -86,7 +98,7 @@ class Settings(BaseSettings):
             raise ValueError("QR_ACTIVE_KEY_ID cannot be in QR_REVOKED_KEY_IDS")
 
         if self.APP_ENV in ("staging", "production"):
-            if not (  # <-- ADDED
+            if not (
                 self.MONGO_URI.startswith("mongodb+srv://")
                 or "tls=true" in self.MONGO_URI.lower()
             ):

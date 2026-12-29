@@ -4,7 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
-    """Idempotently creates all unique, compound, partial, and TTL indexes across all 16 collections."""
+    """Idempotently creates all unique, compound, partial, and TTL indexes across all 19 collections."""
 
     # 1. users
     await db["users"].create_index([("email_normalized", ASCENDING)], unique=True, name="uniq_email_norm")
@@ -131,4 +131,20 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
     await db["kyc_vault"].create_index([("blind_index", ASCENDING)], unique=True, name="uniq_kyc_blind_index")
     await db["kyc_vault"].create_index([("vault_ref_id", ASCENDING)], unique=True, name="uniq_kyc_vault_ref")
 
-    return {"collections_indexed": 16, "status": "ok"}
+    # 17. otp_challenges (Mandatory Email OTP MFA for Register & Login; auto-expired via TTL)
+    await db["otp_challenges"].create_index([("challenge_id", ASCENDING)], unique=True, name="uniq_otp_challenge_id")
+    await db["otp_challenges"].create_index(
+        [("expires_at", ASCENDING)], expireAfterSeconds=0, name="ttl_otp_challenges_exp"
+    )
+
+    # 18. device_registry (Cursor-style anti-abuse device lockout tracking)
+    await db["device_registry"].create_index([("device_hash", ASCENDING)], unique=True, name="uniq_device_hash")
+    await db["device_registry"].create_index([("status", ASCENDING)], name="idx_device_status")
+
+    # 19. device_appeals (Help Center unblock appeals reviewed by District Officers)
+    await db["device_appeals"].create_index([("appeal_id", ASCENDING)], unique=True, name="uniq_appeal_id")
+    await db["device_appeals"].create_index(
+        [("status", ASCENDING), ("created_at", DESCENDING)], name="idx_appeal_status_recent"
+    )
+
+    return {"collections_indexed": 19, "status": "ok"}
