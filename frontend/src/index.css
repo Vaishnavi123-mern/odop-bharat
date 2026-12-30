@@ -574,9 +574,10 @@ body::-webkit-scrollbar,
 }
 
 /* ==========================================================================
-   ODOP Bharat — Artisan Seller Studio Theme (Phase 1: Base, Sidebar, Footer)
+   ODOP Bharat — Artisan Seller Studio Complete Theme (Phases 1 + 2 + 3)
    ========================================================================== */
 
+/* Page Royal-Navy Radial Canvas */
 .odop-seller-bg {
   background-color: #030e2b;
   background-image:
@@ -587,16 +588,17 @@ body::-webkit-scrollbar,
   background-attachment: fixed;
 }
 
+/* Left Glowing Glass Sidebar + Palace Silhouette (No Duplicate Tricolor) */
 .odop-seller-sidebar {
   position: relative;
   background-color: rgba(4, 17, 48, 0.86);
   background-image:
-    url('/images/seller-sidebar-palace.png'),
+    url('/images/seller-sidebar-palace.png?v=4'),
     radial-gradient(ellipse 120% 42% at 18% 12%, rgba(37, 99, 235, 0.26), transparent 65%),
     radial-gradient(ellipse 110% 36% at 50% 96%, rgba(14, 116, 214, 0.22), transparent 68%),
     linear-gradient(180deg, rgba(6, 24, 66, 0.92) 0%, rgba(4, 17, 48, 0.94) 55%, rgba(3, 13, 38, 0.96) 100%);
   background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;
-  background-position: bottom center, top left, bottom center, center;
+  background-position: bottom left, top left, bottom center, center;
   background-size: 100% auto, 100% 100%, 100% 100%, 100% 100%;
   border-right: 1px solid rgba(56, 189, 248, 0.36);
   box-shadow:
@@ -606,6 +608,7 @@ body::-webkit-scrollbar,
   -webkit-backdrop-filter: blur(14px);
 }
 
+/* Active Sidebar Pill (Dashboard) */
 .odop-seller-nav-active {
   background: linear-gradient(90deg, #0ea5e9 0%, #2563eb 52%, #1d4ed8 100%);
   border: 1.5px solid rgba(186, 230, 253, 0.92);
@@ -618,6 +621,7 @@ body::-webkit-scrollbar,
     inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
+/* Default & Hover Sidebar Items */
 .odop-seller-nav-item {
   color: rgba(226, 232, 240, 0.88);
   border: 1px solid transparent;
@@ -631,14 +635,146 @@ body::-webkit-scrollbar,
   box-shadow: 0 0 14px rgba(56, 189, 248, 0.18);
 }
 
-.odop-seller-bottom-bar {
-  background:
-    radial-gradient(ellipse 65% 120% at 50% 0%, rgba(56, 189, 248, 0.18), transparent 68%),
-    linear-gradient(180deg, rgba(8, 28, 74, 0.92) 0%, rgba(4, 15, 42, 0.97) 100%);
-  border-top: 1px solid rgba(96, 165, 250, 0.42);
+/* Smooth out sticky welcome wrapper so it blends into the royal-blue canvas */
+.odop-seller-bg .sticky {
+  background: linear-gradient(180deg, rgba(4, 19, 56, 0.86) 0%, rgba(4, 19, 56, 0.48) 76%, transparent 100%) !important;
+}
+
+/* Welcome Back Hero Banner */
+.odop-seller-welcome {
+  border-radius: 18px;
+  border: 1.5px solid rgba(125, 211, 252, 0.72);
   box-shadow:
-    0 -6px 28px rgba(14, 165, 233, 0.16),
-    inset 0 1px 0 rgba(186, 230, 253, 0.22);
+    0 0 24px rgba(56, 189, 248, 0.34),
+    0 12px 32px rgba(2, 10, 32, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  overflow: hidden;
+}
+
+/* 4 KPI Stat Cards */
+.odop-seller-kpi {
+  position: relative;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 90% 75% at 18% 20%, rgba(56, 189, 248, 0.16), transparent 65%),
+    linear-gradient(155deg, rgba(13, 36, 90, 0.82) 0%, rgba(6, 20, 54, 0.90) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  box-shadow:
+    0 0 18px rgba(37, 99, 235, 0.18),
+    0 10px 24px rgba(2, 10, 32, 0.48),
+    inset 0 1px 0 rgba(186, 230, 253, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.odop-seller-kpi:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, 0.68);
+  box-shadow:
+    0 0 24px rgba(56, 189, 248, 0.28),
+    0 14px 28px rgba(2, 10, 32, 0.56),
+    inset 0 1px 0 rgba(224, 242, 254, 0.34);
+}
+
+/* 3rd KPI Card (Total Earnings) — Signature Emerald-Teal Neon Glow */
+.odop-seller-kpi:nth-child(3),
+.odop-seller-kpi-earnings {
+  background:
+    radial-gradient(ellipse 92% 82% at 22% 48%, rgba(16, 185, 129, 0.30), transparent 68%),
+    radial-gradient(ellipse 80% 70% at 86% 96%, rgba(6, 182, 212, 0.22), transparent 68%),
+    linear-gradient(150deg, rgba(7, 58, 70, 0.88) 0%, rgba(6, 30, 56, 0.94) 100%);
+  border: 1.5px solid rgba(52, 211, 153, 0.72);
+  box-shadow:
+    0 0 26px rgba(16, 185, 129, 0.36),
+    0 10px 26px rgba(2, 10, 32, 0.52),
+    inset 0 1px 0 rgba(167, 243, 208, 0.36);
+}
+
+.odop-seller-kpi:nth-child(3):hover,
+.odop-seller-kpi-earnings:hover {
+  border-color: rgba(110, 231, 183, 0.92);
+  box-shadow:
+    0 0 32px rgba(16, 185, 129, 0.48),
+    0 14px 30px rgba(2, 10, 32, 0.58),
+    inset 0 1px 0 rgba(209, 250, 229, 0.44);
+}
+
+/* Right-Side ODOP Verified / KYC Pending Glass Shield Box */
+.odop-seller-verified {
+  position: relative;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(20, 184, 166, 0.20) 0%, rgba(29, 78, 216, 0.24) 44%, rgba(6, 20, 54, 0.88) 84%),
+    linear-gradient(165deg, rgba(11, 34, 86, 0.84) 0%, rgba(5, 17, 46, 0.92) 100%);
+  border: 1.25px solid rgba(56, 189, 248, 0.42);
+  box-shadow:
+    0 0 28px rgba(37, 99, 235, 0.26),
+    0 14px 34px rgba(2, 10, 32, 0.55),
+    inset 0 1px 0 rgba(186, 230, 253, 0.26);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Phase 3: Outer Glowing Glass Panels (Your Products, Recent Orders, All Tabs) */
+.odop-seller-panel {
+  position: relative;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(56, 189, 248, 0.14), transparent 68%),
+    linear-gradient(168deg, rgba(10, 30, 76, 0.82) 0%, rgba(5, 16, 44, 0.92) 100%);
+  border: 1.25px solid rgba(96, 165, 250, 0.40);
+  box-shadow:
+    0 0 24px rgba(37, 99, 235, 0.18),
+    0 16px 36px rgba(2, 10, 32, 0.54),
+    inset 0 1px 0 rgba(186, 230, 253, 0.24);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Phase 3: Dynamic Product Tiles inside Your Products */
+.odop-seller-product-tile {
+  position: relative;
+  border-radius: 14px;
+  background: linear-gradient(165deg, rgba(13, 35, 84, 0.88) 0%, rgba(7, 20, 52, 0.95) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.34);
+  box-shadow:
+    0 6px 18px rgba(2, 10, 32, 0.44),
+    inset 0 1px 0 rgba(186, 230, 253, 0.18);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.odop-seller-product-tile:hover {
+  transform: translateY(-3px);
+  border-color: rgba(125, 211, 252, 0.68);
+  box-shadow:
+    0 0 20px rgba(56, 189, 248, 0.26),
+    0 12px 26px rgba(2, 10, 32, 0.58),
+    inset 0 1px 0 rgba(224, 242, 254, 0.30);
+}
+
+/* Bottom Stats Bar — Clean Navy Base + Centered Floating Rounded Glass Pill */
+.odop-seller-bottom-bar {
+  position: relative;
+  background: transparent;
+}
+
+.odop-seller-bottom-pill {
+  border-radius: 9999px;
+  background:
+    radial-gradient(ellipse 56% 100% at 50% 0%, rgba(56, 189, 248, 0.22), transparent 68%),
+    linear-gradient(180deg, rgba(10, 30, 76, 0.90) 0%, rgba(5, 16, 44, 0.96) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.48);
+  box-shadow:
+    0 0 22px rgba(14, 165, 233, 0.22),
+    0 10px 24px rgba(2, 9, 28, 0.58),
+    inset 0 1px 0 rgba(186, 230, 253, 0.30);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
+}
+
+@media (max-width: 639px) {
+  .odop-seller-bottom-pill {
+    border-radius: 20px;
+  }
 }

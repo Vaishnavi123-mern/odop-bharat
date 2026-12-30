@@ -180,7 +180,7 @@ function SafeImg({ sources, alt, className, fallback = null }) {
 /* ---------- Golden Bottom Strip Icons ---------- */
 function StripStarIcon() {
   return (
-    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0">
+    <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">
       <polygon
         points="14,2.5 17.5,9.6 25.3,10.6 19.6,16 21,23.8 14,20 7,23.8 8.4,16 2.7,10.6 10.5,9.6"
         fill="#FBBF24"
@@ -191,7 +191,7 @@ function StripStarIcon() {
 
 function StripGemIcon() {
   return (
-    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0">
+    <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">
       <polygon points="6.5,5 21.5,5 26,11.5 14,24.5 2,11.5" fill="#FBBF24" />
       <path d="M2 11.5h24M6.5 5l3.8 6.5L14 24.5l3.7-13L21.5 5" stroke="#061433" strokeWidth="1.4" fill="none" />
     </svg>
@@ -200,13 +200,13 @@ function StripGemIcon() {
 
 function StripRupeeIcon() {
   return (
-    <span className="text-xl font-black text-amber-400 leading-none select-none shrink-0">₹</span>
+    <span className="text-[25px] font-black text-amber-400 leading-none select-none shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">₹</span>
   );
 }
 
 function StripUsersIcon() {
   return (
-    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0">
+    <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">
       <circle cx="10.5" cy="9.8" r="4" fill="#FBBF24" />
       <path d="M3 22.8c0-4.2 3.2-7.2 7.5-7.2s7.5 3 7.5 7.2c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1Z" fill="#FBBF24" />
       <circle cx="20" cy="11.2" r="3.2" fill="#F59E0B" />
@@ -217,7 +217,7 @@ function StripUsersIcon() {
 
 function StripGlobeIcon() {
   return (
-    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0">
+    <svg viewBox="0 0 28 28" className="w-7 h-7 shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]">
       <circle cx="14" cy="14" r="11" fill="#FBBF24" />
       <ellipse cx="14" cy="14" rx="4.7" ry="11" fill="none" stroke="#061433" strokeWidth="1.4" />
       <line x1="3" y1="14" x2="25" y2="14" stroke="#061433" strokeWidth="1.4" />
@@ -630,7 +630,7 @@ export default function ArtisanStudioPanel({
         ? districts
         : [];
     if (list.length === 0) {
-      return { loaded: false, districts: "—", giTags: "—", exportCr: "—", focus: "—" };
+      return { loaded: false, districts: "—", giTags: "—", exportCr: "—", focusCount: "—", focus: "—" };
     }
     const giSet = new Set();
     let exportSum = 0;
@@ -653,6 +653,7 @@ export default function ArtisanStudioPanel({
       districts: String(districtCount),
       giTags: `${giCount}`,
       exportCr: exportSum > 0 ? `₹${Math.round(exportSum).toLocaleString("en-IN")} Cr+` : "—",
+      focusCount: String(focusCount),
       focus: `${focusCount} Focus Districts`,
     };
   }, [districtsData, districts]);
@@ -919,19 +920,27 @@ export default function ArtisanStudioPanel({
 
   return (
     <div className="relative h-[100dvh] w-full odop-seller-bg text-white flex flex-col overflow-hidden odop-no-scrollbar">
-      {/* ==================== TOP HEADER BAR (EXACT seller-header-bg.png) ==================== */}
-      <header className="relative z-40 h-[62px] sm:h-[68px] w-full bg-[#02091c] border-b border-sky-400/35 shadow-[0_6px_22px_rgba(0,0,0,0.78)] shrink-0 overflow-hidden">
-        <SafeImg
-          sources={HEADER_BG_SOURCES}
+      {/* ==================== TOP HEADER BAR (REFERENCE-MATCHED PROPORTIONS & GLOW) ==================== */}
+      <header className="relative z-40 h-[68px] sm:h-[76px] w-full bg-[#030e2b] border-b border-sky-400/40 shadow-[0_8px_26px_rgba(0,0,0,0.72)] shrink-0 overflow-visible">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <SafeImg
+            sources={HEADER_BG_SOURCES}
+            alt=""
+            className="select-none absolute inset-0 w-full h-full object-cover object-right opacity-100"
+          />
+          {/* Gentle left readability fade so logo, palace & text stay razor sharp */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030f2f]/80 via-[#051845]/30 to-transparent" />
+        </div>
+        {/* Exact transparent dipping Top-Right Tiranga (unclipped saffron-white-green curve) */}
+        <img
+          src="/images/seller-top-right-tiranga.png"
           alt=""
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-right opacity-100"
+          className="pointer-events-none select-none absolute -bottom-[9px] sm:-bottom-[14px] right-0 h-[30px] sm:h-[44px] lg:h-[52px] w-auto z-[5]"
         />
-        {/* Gentle left readability fade so logo & text stay razor sharp */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#02091c]/70 via-[#041438]/28 to-transparent" />
 
-        <div className="relative z-10 h-full w-full px-3 sm:px-5 flex items-center justify-between gap-3">
+        <div className="relative z-10 h-full w-full px-3 sm:px-6 flex items-center justify-between gap-3">
           {/* Left: Hamburger (mobile) + ODOP Bharat Logo + Divider + Seller Studio Pill */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen((v) => !v)}
@@ -944,52 +953,54 @@ export default function ArtisanStudioPanel({
             <button
               type="button"
               onClick={() => handleSelectNav("dashboard")}
-              className="flex items-center gap-2 text-left shrink-0 focus:outline-none"
+              className="flex items-center gap-2.5 sm:gap-3 text-left shrink-0 focus:outline-none"
             >
               <SafeImg
                 sources={["/images/odop-logo-up.png", "/images/odop-logo-up.jpg", "/images/odop-logo.png"]}
                 alt="ODOP Bharat"
-                className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-[0_0_12px_rgba(125,211,252,0.85)]"
+                className="w-11 h-11 sm:w-[52px] sm:h-[52px] object-contain drop-shadow-[0_0_14px_rgba(125,211,252,0.85)]"
                 fallback={
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-6 h-6 text-slate-950" />
                   </div>
                 }
               />
               <div>
-                <div className="text-lg sm:text-[22px] font-black leading-none tracking-tight odop-wordmark-serif">
+                <div className="text-xl sm:text-[28px] font-black italic leading-none tracking-tight odop-wordmark-serif drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
                   <span className="text-white">ODOP</span>{" "}
                   <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">
                     Bharat
                   </span>
                 </div>
-                <div className="text-[9px] sm:text-[10px] italic text-sky-100/90 mt-0.5 truncate">
+                <div className="text-[9.5px] sm:text-[11px] italic text-sky-100/95 mt-1 tracking-wide truncate">
                   One District • One Product • Global Pride
                 </div>
               </div>
             </button>
 
-            <div className="hidden md:block h-8 w-px bg-white/35 mx-1 shrink-0" />
+            <div className="hidden md:block h-9 w-px bg-sky-200/35 mx-1 shrink-0" />
 
-            <div className="hidden md:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#06183f]/90 border border-sky-300/45 shadow-[0_0_14px_rgba(56,189,248,0.28)]">
-              <div className="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-300/60 flex items-center justify-center">
-                <Store className="w-3.5 h-3.5 text-amber-300" />
+            <div className="hidden md:flex items-center gap-2.5 px-4 sm:px-5 py-2 rounded-full bg-[#06183f]/85 border border-sky-300/45 shadow-[0_0_18px_rgba(56,189,248,0.3)] backdrop-blur-md">
+              <div className="w-6 h-6 rounded-full bg-sky-400/15 border border-sky-300/50 flex items-center justify-center">
+                <Store className="w-3.5 h-3.5 text-sky-100" />
               </div>
-              <span className="text-xs font-bold text-white whitespace-nowrap">Artisan Seller Studio</span>
+              <span className="text-[13px] font-bold text-white tracking-wide whitespace-nowrap">
+                Artisan Seller Studio
+              </span>
             </div>
           </div>
 
-          {/* Right: Notification Bell (live count only!) + Welcome Avatar Dropdown */}
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 relative">
+          {/* Right: Notification Bell (live count only!) + Welcome Avatar Dropdown (kept clear of right tricolor) */}
+          <div className="flex items-center gap-2.5 sm:gap-3.5 mr-1 sm:mr-4 shrink-0 relative">
             <button
               type="button"
               onClick={() => handleSelectNav("orders")}
               title="Pending Bulk Orders"
-              className="relative p-2 rounded-full bg-[#06183f]/88 hover:bg-[#0d2761] border border-sky-300/40 text-white transition"
+              className="relative w-10 h-10 rounded-full bg-[#06183f]/88 hover:bg-[#0d2761] border border-sky-300/45 shadow-[0_0_14px_rgba(56,189,248,0.22)] text-white flex items-center justify-center transition"
             >
-              <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Bell className="w-4 h-4 sm:w-[19px] sm:h-[19px]" />
               {pendingBulkCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-[10px] font-extrabold text-white flex items-center justify-center shadow-[0_0_8px_rgba(244,63,94,0.85)]">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-[10px] font-extrabold text-white flex items-center justify-center shadow-[0_0_8px_rgba(244,63,94,0.85)]">
                   {pendingBulkCount}
                 </span>
               )}
@@ -998,9 +1009,9 @@ export default function ArtisanStudioPanel({
             <button
               type="button"
               onClick={() => setProfileMenuOpen((v) => !v)}
-              className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-[#06183f]/90 border border-sky-300/40 hover:border-sky-300/80 transition"
+              className="flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-[#06183f]/90 border border-sky-300/45 hover:border-sky-300/85 shadow-[0_0_16px_rgba(56,189,248,0.22)] backdrop-blur-md transition"
             >
-              <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-amber-300/85 bg-[#0e2a63] shrink-0 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-sky-200/90 bg-[#0e2a63] shrink-0 flex items-center justify-center shadow-[0_0_10px_rgba(125,211,252,0.45)]">
                 <SafeImg
                   sources={HEADER_AVATAR_SOURCES}
                   alt={sellerName}
@@ -1009,10 +1020,10 @@ export default function ArtisanStudioPanel({
                 />
               </div>
               <div className="hidden sm:block text-left leading-tight">
-                <div className="text-[10px] text-sky-200/85">Welcome,</div>
-                <div className="text-xs font-bold text-white max-w-[135px] truncate">{sellerName}</div>
+                <div className="text-[10.5px] text-sky-200/85">Welcome,</div>
+                <div className="text-[13px] font-bold text-white max-w-[140px] truncate">{sellerName}</div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-sky-200 hidden sm:block" />
+              <ChevronDown className="w-4 h-4 text-sky-200 hidden sm:block" />
             </button>
 
             {profileMenuOpen && (
@@ -1104,29 +1115,18 @@ export default function ArtisanStudioPanel({
             </button>
           </nav>
 
-          {/* Bottom-Left Heritage Tagline + Skyline + Tricolour Ribbon */}
-          <div className="relative pt-10 pb-3 px-4 overflow-hidden shrink-0">
-            <svg
-              viewBox="0 0 220 96"
-              className="pointer-events-none absolute bottom-0 left-0 w-full h-24 opacity-95"
-            >
-              <path
-                d="M12,96 L12,62 L26,62 L30,48 L34,62 L52,62 L52,48 Q66,24 80,48 L80,62 L98,62 L104,44 L109,62 L128,62 L128,54 Q138,38 148,54 L148,96 Z"
-                fill="rgba(56, 189, 248, 0.2)"
-              />
-              <path d="M-10,60 Q65,88 180,96 L128,96 Q45,88 -10,72 Z" fill="#FF9933" />
-              <path d="M-10,72 Q50,90 132,96 L80,96 Q25,90 -10,82 Z" fill="#FFFFFF" />
-              <path d="M-10,82 Q28,92 86,96 L-10,96 Z" fill="#138808" />
-            </svg>
-            <div className="relative z-10 odop-script-tagline text-white text-[14px] leading-snug drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] pb-4">
-              <div>Vocal for Local</div>
-              <div className="text-sky-100/95">Made in Uttar Pradesh</div>
+          {/* Bottom-Left Heritage Tagline (Cleanly above palace silhouette, zero duplicate tricolor) */}
+          <div className="relative pt-4 pb-[108px] px-4 overflow-hidden shrink-0">
+            <div className="relative z-10 odop-script-tagline leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+              <div className="text-amber-300 text-[16px] font-semibold">Vocal for Local</div>
+              <div className="text-sky-100/95 text-[12px] mt-0.5">Made in Uttar Pradesh</div>
             </div>
           </div>
         </aside>
 
-        {/* RIGHT SCROLLABLE WORKSPACE (Smooth Scroll, Scrollbar Line Hidden) */}
-        <main className="flex-1 min-w-0 min-h-0 overflow-y-auto odop-no-scrollbar px-3 sm:px-4 pt-3 pb-4 space-y-3.5 relative">
+        {/* RIGHT COLUMN: <main> scrolls smoothly (Welcome Banner + Cards), <footer> stays visible at bottom with right tiranga */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          <main className="flex-1 min-h-0 overflow-y-auto odop-no-scrollbar px-3 sm:px-4 pt-3 pb-3 space-y-3 relative">
           {loadError && (
             <div className="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-100 flex flex-wrap items-center justify-between gap-2">
               <span>{loadError}</span>
@@ -1145,20 +1145,20 @@ export default function ArtisanStudioPanel({
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-3.5 items-start">
               {/* LEFT COLUMN spans full Dashboard height -> sticky Welcome Back stays FIXED while scrolling! */}
               <div className="flex flex-col gap-3.5 min-w-0">
-                {/* Sticky Wrapper (opaque top mask so scrolled cards never bleed behind Welcome banner) */}
-                <div className="sticky top-0 z-20 -mt-3 pt-3 pb-1 bg-gradient-to-b from-[#040d28] via-[#040d28]/95 to-transparent">
-                  <div className="relative rounded-2xl overflow-hidden odop-seller-welcome px-4 sm:px-6 py-4 flex items-center justify-between gap-4 min-h-[126px]">
+                {/* Welcome Banner — Scrolls naturally with the page (only top header stays fixed) */}
+                <div className="relative z-10">
+                  <div className="relative rounded-2xl overflow-hidden odop-seller-welcome px-4 sm:px-6 py-3 flex items-center justify-between gap-4 min-h-[126px]">
                     {/* Exact generated pottery workshop + terracotta kalash background */}
                     <SafeImg
                       sources={WELCOME_BG_SOURCES}
                       alt=""
                       className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-right opacity-100"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#051538]/76 via-[#061b47]/30 to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#051538]/72 via-[#061b47]/26 to-transparent" />
 
-                    <div className="relative z-10 flex items-center gap-3.5 sm:gap-5 min-w-0">
-                      {/* Circular Portrait / Logo — NEVER an empty dark circle */}
-                      <div className="w-16 h-16 sm:w-[82px] sm:h-[82px] rounded-full overflow-hidden border-[3px] border-sky-200/95 shadow-[0_0_24px_rgba(125,211,252,0.85)] shrink-0 bg-gradient-to-br from-[#0e326e] via-[#091f4d] to-[#1a2942] flex items-center justify-center">
+                    <div className="relative z-10 flex items-center gap-4 sm:gap-5 min-w-0">
+                      {/* Circular Artisan Potter Portrait — Sized to match reference banner height */}
+                      <div className="w-20 h-20 sm:w-[104px] sm:h-[104px] rounded-full overflow-hidden border-[3px] border-amber-100/90 shadow-[0_0_24px_rgba(125,211,252,0.8)] shrink-0 bg-gradient-to-br from-[#0e326e] via-[#091f4d] to-[#1a2942] flex items-center justify-center">
                         <SafeImg
                           sources={WELCOME_PORTRAIT_SOURCES}
                           alt={sellerName}
@@ -1193,7 +1193,9 @@ export default function ArtisanStudioPanel({
                     return (
                       <div
                         key={k.id}
-                        className="rounded-xl odop-seller-kpi px-3.5 py-3 flex items-center gap-3 min-w-0"
+                        className={`rounded-xl odop-seller-kpi px-3.5 py-3 flex items-center gap-3 min-w-0 ${
+                          k.id === "earnings" ? "odop-seller-kpi-earnings" : ""
+                        }`}
                       >
                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${k.tileBg}`}>
                           <KIcon className="w-5 h-5 text-white" />
@@ -1248,7 +1250,7 @@ export default function ArtisanStudioPanel({
                       {[0, 1, 2, 3].map((slot) => (
                         <div
                           key={slot}
-                          className="rounded-xl odop-seller-product-tile overflow-hidden flex flex-col h-[235px] animate-pulse"
+                          className="rounded-xl odop-seller-product-tile overflow-hidden flex flex-col h-[196px] animate-pulse"
                         >
                           <div className="flex-1 bg-slate-800/70" />
                           <div className="p-2.5 space-y-2 bg-[#071638]">
@@ -1288,7 +1290,7 @@ export default function ArtisanStudioPanel({
                           <div
                             key={p.product_id}
                             onClick={() => handleSelectNav("products")}
-                            className="rounded-xl overflow-hidden odop-seller-product-tile cursor-pointer flex flex-col h-[230px]"
+                            className="rounded-xl overflow-hidden odop-seller-product-tile cursor-pointer flex flex-col h-[196px]"
                           >
                             {/* Upper image fills full card space right down to the compact footer */}
                             <div className="relative flex-1 min-h-0 w-full bg-[#061330] overflow-hidden">
@@ -1356,7 +1358,7 @@ export default function ArtisanStudioPanel({
                         <button
                           type="button"
                           onClick={() => handleSelectNav("list")}
-                          className="rounded-xl border border-dashed border-sky-400/35 hover:border-amber-300/70 bg-[#05122e]/60 hover:bg-[#081d48]/70 h-[230px] flex flex-col items-center justify-center gap-2 p-4 text-center transition"
+                          className="rounded-xl border border-dashed border-sky-400/35 hover:border-amber-300/70 bg-[#05122e]/60 hover:bg-[#081d48]/70 h-[196px] flex flex-col items-center justify-center gap-2 p-4 text-center transition"
                         >
                           <PlusCircle className="w-8 h-8 text-sky-300/80" />
                           <span className="text-xs font-bold text-white">Add Product</span>
@@ -2085,68 +2087,66 @@ export default function ArtisanStudioPanel({
           {studioTab === "subsidies" && (
             <SubsidyAndAadhaarPanel user={user} districts={districts} />
           )}
-        </main>
+          </main>
+
+          {/* ==================== BOTTOM GLOBAL STATS BAR (EXACT FLOATING CAPSULE PILL) ==================== */}
+          <footer className="relative z-20 odop-seller-bottom-bar shrink-0 px-3 sm:px-6 pt-1 pb-2.5 flex justify-center">
+            <div className="relative z-10 odop-seller-bottom-pill w-full sm:w-fit max-w-[820px] px-5 sm:px-7 py-2.5 grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center justify-center gap-x-5 gap-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <StripStarIcon />
+                <div className="leading-tight">
+                  <div className="text-[15px] font-extrabold text-white">{bottomStats.districts}</div>
+                  <div className="text-[11px] text-sky-200/80">Districts</div>
+                </div>
+              </div>
+
+              <div className="hidden lg:block h-7 w-px bg-white/15 shrink-0" />
+
+              <div className="flex items-center gap-2.5">
+                <StripGemIcon />
+                <div className="leading-tight">
+                  <div className="text-[15px] font-extrabold text-white">{bottomStats.giTags}</div>
+                  <div className="text-[11px] text-sky-200/80">GI Tags</div>
+                </div>
+              </div>
+
+              <div className="hidden lg:block h-7 w-px bg-white/15 shrink-0" />
+
+              <div className="flex items-center gap-2.5">
+                <StripRupeeIcon />
+                <div className="leading-tight">
+                  <div className="text-[15px] font-extrabold text-white">{bottomStats.exportCr}</div>
+                  <div className="text-[11px] text-sky-200/80 whitespace-nowrap">ODOP Exports</div>
+                </div>
+              </div>
+
+              <div className="hidden lg:block h-7 w-px bg-white/15 shrink-0" />
+
+              <div className="flex items-center gap-2.5">
+                <StripUsersIcon />
+                <div className="leading-tight">
+                  <div className="text-[15px] font-extrabold text-white">{bottomStats.focusCount}</div>
+                  <div className="text-[11px] text-sky-200/80 whitespace-nowrap">Focus Districts</div>
+                </div>
+              </div>
+
+              <div className="hidden lg:block h-7 w-px bg-white/15 shrink-0" />
+
+              <div className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2.5">
+                <StripGlobeIcon />
+                <div className="text-[13.5px] font-bold text-white whitespace-nowrap">Global Pride</div>
+              </div>
+            </div>
+          </footer>
+        </div>
       </div>
 
-      {/* ==================== BOTTOM GLOBAL STATS BAR (EXACT seller-stats-bg.png + LIVE BACKEND) ==================== */}
-      <footer className="relative z-30 odop-seller-bottom-bar shrink-0 overflow-hidden">
-        <SafeImg
-          sources={STATS_BG_SOURCES}
-          alt=""
-          className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-100"
-        />
-        <svg viewBox="0 0 180 56" className="pointer-events-none hidden lg:block absolute bottom-0 left-0 h-full w-36 opacity-90">
-          <path d="M-10,12 Q45,42 125,56 L92,56 Q32,46 -10,24 Z" fill="#FF9933" />
-          <path d="M-10,24 Q32,46 92,56 L58,56 Q16,48 -10,36 Z" fill="#FFFFFF" />
-          <path d="M-10,36 Q16,48 58,56 L-10,56 Z" fill="#138808" />
-        </svg>
-
-        <svg viewBox="0 0 240 60" className="pointer-events-none hidden sm:block absolute bottom-0 right-0 h-full w-44 opacity-95">
-          <path d="M240,0 Q165,36 75,60 L125,60 Q188,42 240,22 Z" fill="#FF9933" />
-          <path d="M240,22 Q185,42 122,60 L166,60 Q208,46 240,36 Z" fill="#FFFFFF" />
-          <path d="M240,36 Q208,46 166,60 L240,60 Z" fill="#138808" />
-        </svg>
-
-        <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 lg:pl-[228px] py-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-center">
-          <div className="flex items-center gap-2.5 lg:border-r lg:border-white/20 lg:pr-3">
-            <StripStarIcon />
-            <div className="leading-tight">
-              <div className="text-sm font-extrabold text-white">{bottomStats.districts}</div>
-              <div className="text-[10px] text-sky-100/85">Districts</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 lg:border-r lg:border-white/20 lg:pr-3">
-            <StripGemIcon />
-            <div className="leading-tight">
-              <div className="text-sm font-extrabold text-white">{bottomStats.giTags}</div>
-              <div className="text-[10px] text-sky-100/85">GI Tags</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 lg:border-r lg:border-white/20 lg:pr-3">
-            <StripRupeeIcon />
-            <div className="leading-tight">
-              <div className="text-sm font-extrabold text-white">{bottomStats.exportCr}</div>
-              <div className="text-[10px] text-sky-100/85">ODOP Exports</div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 lg:border-r lg:border-white/20 lg:pr-3">
-            <StripUsersIcon />
-            <div className="leading-tight">
-              <div className="text-xs font-bold text-white whitespace-nowrap">{bottomStats.focus}</div>
-            </div>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 flex items-center gap-2.5">
-            <StripGlobeIcon />
-            <div className="leading-tight">
-              <div className="text-xs font-bold text-white whitespace-nowrap">Global Pride</div>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* Exact sweeping transparent Bottom-Right Tiranga (unclipped, star-free, non-blocking) */}
+      <img
+        src="/images/seller-bottom-right-tiranga.png"
+        alt=""
+        className="pointer-events-none select-none absolute bottom-0 right-0 w-[115px] sm:w-[170px] lg:w-[225px] h-auto z-30"
+      />
     </div>
   );
 }
