@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = Field(default="", repr=False)
     SMTP_FROM_NAME: str = "ODOP Bharat Security"
+    # Render-safe HTTPS Email API (Brevo Free 300 emails/day, port 443 — bypasses Render SMTP port block)
+    BREVO_API_KEY: str = Field(default="", repr=False)
+    BREVO_SENDER_EMAIL: str = ""
     # Optional real inbox to receive OTPs for virtual seeded @odopbharat.gov.in officers (defaults to SMTP_USER)
     OFFICER_OTP_FORWARD_EMAIL: str = ""
     OTP_EXPIRE_SECONDS: int = Field(default=300, ge=60, le=900)
