@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import * as THREE from "three";
 import {
   Mic,
   MicOff,
@@ -109,7 +108,7 @@ function buildLocalSellerGuide(query, ctx) {
 
 /**
  * Chamfered Octagonal Sci-Fi SVG Border Overlay with Glowing Cyan Rim + 4 Golden Corner Brackets
- * Exact match to reference video frames 00:03 and 00:05.
+ * Exact match to reference video frames 2.75s and 5.00s.
  */
 function SciFiChamferBorder({ speaking = false }) {
   const cyan = speaking ? "#fde047" : "#38e8ff";
@@ -120,188 +119,506 @@ function SciFiChamferBorder({ speaking = false }) {
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {/* Main chamfered octagonal cyan border */}
       <polygon
-        points="16,1.5 384,1.5 398.5,16 398.5,184 384,198.5 16,198.5 1.5,184 1.5,16"
+        points="16,4 384,4 396,16 396,184 384,196 16,196 4,184 4,16"
         fill="none"
         stroke={cyan}
-        strokeWidth="2.2"
-        strokeOpacity="0.88"
+        strokeWidth="1.2"
+        strokeOpacity="0.68"
         vectorEffect="non-scaling-stroke"
       />
-      {/* 4 Glowing Golden Corner Accent Brackets */}
-      <polyline
-        points="2,34 2,16 16,2 42,2"
-        fill="none"
-        stroke="#fbbf24"
-        strokeWidth="3.2"
-        vectorEffect="non-scaling-stroke"
-      />
-      <polyline
-        points="358,2 384,2 398,16 398,34"
-        fill="none"
-        stroke="#fbbf24"
-        strokeWidth="3.2"
-        vectorEffect="non-scaling-stroke"
-      />
-      <polyline
-        points="2,166 2,184 16,198 42,198"
-        fill="none"
-        stroke="#fbbf24"
-        strokeWidth="3.2"
-        vectorEffect="non-scaling-stroke"
-      />
-      <polyline
-        points="358,198 384,198 398,184 398,166"
-        fill="none"
-        stroke="#fbbf24"
-        strokeWidth="3.2"
-        vectorEffect="non-scaling-stroke"
-      />
+      <polyline points="2,42 2,15 15,2 48,2" fill="none" stroke={cyan} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
+      <polyline points="352,2 385,2 398,15 398,42" fill="none" stroke={cyan} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
+      <polyline points="2,158 2,185 15,198 48,198" fill="none" stroke={cyan} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
+      <polyline points="352,198 385,198 398,185 398,158" fill="none" stroke={cyan} strokeWidth="3.2" vectorEffect="non-scaling-stroke" />
+
+      <line x1="22" y1="2" x2="38" y2="2" stroke="#fbbf24" strokeWidth="3.6" vectorEffect="non-scaling-stroke" />
+      <line x1="43" y1="2" x2="54" y2="2" stroke="#fbbf24" strokeWidth="2.4" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
+      <line x1="362" y1="2" x2="378" y2="2" stroke="#fbbf24" strokeWidth="3.6" vectorEffect="non-scaling-stroke" />
+      <line x1="346" y1="2" x2="357" y2="2" stroke="#fbbf24" strokeWidth="2.4" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
+
+      <line x1="22" y1="198" x2="38" y2="198" stroke="#fbbf24" strokeWidth="3.6" vectorEffect="non-scaling-stroke" />
+      <line x1="43" y1="198" x2="54" y2="198" stroke="#fbbf24" strokeWidth="2.4" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
+      <line x1="362" y1="198" x2="378" y2="198" stroke="#fbbf24" strokeWidth="3.6" vectorEffect="non-scaling-stroke" />
+      <line x1="346" y1="198" x2="357" y2="198" stroke="#fbbf24" strokeWidth="2.4" strokeOpacity="0.85" vectorEffect="non-scaling-stroke" />
+
+      <line x1="155" y1="4" x2="245" y2="4" stroke="#e0f2fe" strokeWidth="2" strokeOpacity="0.72" vectorEffect="non-scaling-stroke" />
+      <line x1="155" y1="196" x2="245" y2="196" stroke="#e0f2fe" strokeWidth="2" strokeOpacity="0.62" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
 /**
- * 60fps Additive-Bloom Transition FX Canvas
- * - effect === "open": Swirling cyan plasma shockwave burst outward around orb (reference 00:02)
- * - effect === "close": 34 razor-sharp cyan holographic light-streaks imploding straight into orb (reference 00:08)
+ * Typewriter Text Component for AI messages (matches reference video 4.75s - 5.25s)
  */
-function HoloTransitionFX({ effectKey, effectType }) {
-  const canvasRef = useRef(null);
+function TypewriterText({ text }) {
+  const [shown, setShown] = useState("");
 
   useEffect(() => {
-    if (!effectType || !effectKey) return undefined;
+    setShown("");
+    let idx = 0;
+    const step = Math.max(1, Math.ceil((text || "").length / 36));
+    const timer = setInterval(() => {
+      idx += step;
+      if (idx >= (text || "").length) {
+        setShown(text || "");
+        clearInterval(timer);
+      } else {
+        setShown((text || "").slice(0, idx));
+      }
+    }, 22);
+    return () => clearInterval(timer);
+  }, [text]);
+
+  return <>{shown}</>;
+}
+
+/**
+ * 60fps Volumetric Upward Hologram Light Beams (God Rays) + Rising Sparkles
+ * Exact match to reference video 00:00 (idle aura) and 00:03 (voice bar projection cone).
+ */
+function HoloBeamRaysCanvas({ mode = "idle", isMobile = false }) {
+  const canvasRef = useRef(null);
+  const modeRef = useRef(mode);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext("2d");
     if (!ctx) return undefined;
 
-    const W = 400;
-    const H = 360;
+    const W = isMobile ? 180 : 220;
+    const H = isMobile ? 105 : 128;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     canvas.style.width = `${W}px`;
     canvas.style.height = `${H}px`;
 
-    // Orb center sits near bottom-right of this overlay
-    const ox = W - 88;
-    const oy = H - 86;
-
-    // Seed plasma wisps (for open burst) and light streaks (for close implosion)
-    const wisps = Array.from({ length: 26 }, (_, i) => {
-      const angle = (i / 26) * Math.PI * 2 + (i % 3) * 0.14;
+    const cx = W / 2;
+    const shafts = Array.from({ length: 9 }, (_, i) => {
+      const spread = (i - 4) / 4; // -1 .. +1
       return {
-        angle,
-        dist: 42 + (i % 5) * 16,
-        radius: 10 + (i % 4) * 6,
-        gold: i % 5 === 0,
+        xBottom: cx + spread * (W * 0.14),
+        xTop: cx + spread * (W * 0.44),
+        widthBottom: 5 + (i % 3) * 3,
+        widthTop: 14 + (i % 4) * 5,
+        phase: i * 0.85,
+        speed: 1.1 + (i % 3) * 0.35,
+        alphaBase: 0.16 + (1 - Math.abs(spread)) * 0.22,
       };
     });
 
-    const streaks = Array.from({ length: 34 }, (_, i) => {
-      // Fan from upper-left panel zone straight down into orb core (ox, oy)
-      const angle = Math.PI * 0.85 + (i / 33) * Math.PI * 0.88;
-      const startDist = 110 + ((i * 47) % 165);
+    const motes = Array.from({ length: 30 }, (_, i) => ({
+      seed: i * 19.37,
+      spread: (((i * 73) % 100) / 100) * 2 - 1,
+      progress: ((i * 37) % 100) / 100,
+      speed: 0.16 + (i % 5) * 0.055,
+      r: 0.7 + (i % 3) * 0.45,
+      gold: i % 9 === 0,
+    }));
+
+    let rafId = 0;
+    let lastTs = performance.now();
+    let t = 0;
+
+    const render = (now) => {
+      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      lastTs = now;
+      t += dt;
+
+      const m = modeRef.current;
+      const intensity = m === "voice" ? 1.0 : m === "idle" ? 0.56 : 0;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      if (intensity > 0.01) {
+        ctx.globalCompositeOperation = "lighter";
+
+        // Soft volumetric core trapezoid glow
+        const baseGrad = ctx.createLinearGradient(cx, H, cx, 4);
+        baseGrad.addColorStop(0, `rgba(56, 232, 255, ${0.28 * intensity})`);
+        baseGrad.addColorStop(0.5, `rgba(56, 232, 255, ${0.1 * intensity})`);
+        baseGrad.addColorStop(1, "rgba(56, 232, 255, 0)");
+        ctx.fillStyle = baseGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - W * 0.18, H);
+        ctx.lineTo(cx + W * 0.18, H);
+        ctx.lineTo(cx + W * 0.46, 0);
+        ctx.lineTo(cx - W * 0.46, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp angled volumetric god-ray light shafts
+        for (const s of shafts) {
+          const pulse = 0.65 + 0.35 * Math.sin(t * s.speed + s.phase);
+          const a = s.alphaBase * pulse * intensity;
+          const grad = ctx.createLinearGradient(s.xBottom, H, s.xTop, 4);
+          grad.addColorStop(0, `rgba(125, 249, 255, ${a})`);
+          grad.addColorStop(0.55, `rgba(56, 232, 255, ${a * 0.45})`);
+          grad.addColorStop(1, "rgba(56, 232, 255, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(s.xBottom - s.widthBottom / 2, H);
+          ctx.lineTo(s.xBottom + s.widthBottom / 2, H);
+          ctx.lineTo(s.xTop + s.widthTop / 2, 0);
+          ctx.lineTo(s.xTop - s.widthTop / 2, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Slowly rising holographic dust sparkles inside beam cone
+        for (const p of motes) {
+          p.progress = (p.progress + dt * p.speed) % 1;
+          const y = H - p.progress * (H - 8);
+          const coneHalfW = W * (0.14 + p.progress * 0.3);
+          const x = cx + p.spread * coneHalfW + Math.sin(t * 2.2 + p.seed) * 3.5;
+          const fade = Math.sin(p.progress * Math.PI) * intensity;
+          ctx.fillStyle = p.gold
+            ? `rgba(253, 224, 71, ${fade * 0.85})`
+            : `rgba(186, 242, 255, ${fade * 0.9})`;
+          ctx.beginPath();
+          ctx.arc(x, y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, [isMobile]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none select-none block"
+      aria-hidden="true"
+    />
+  );
+}
+
+/**
+ * 100% PIXEL-EXACT CINEMA 3D ORB + UNCLIPPED SMOKY PLASMA MUSHROOM BOMB + REAL REFORM BEAM CLIP
+ * - Idle/Active: /videos/odop-orb-idle.mp4 (seamless loop, mix-blend-mode: screen)
+ * - Open Smoky Bomb Burst: /videos/odop-orb-bomb.mp4 (unclipped expanded smoky plasma mushroom cloud)
+ * - Close Beam Reform: /videos/odop-orb-reform.mp4 (exact 8.42s-9.85s beam implosion + swirling threads)
+ */
+function CinemaOrbStage({
+  voiceState,
+  isActive,
+  isBombing,
+  isReforming,
+  isMobile,
+  bombKey,
+  reformKey,
+  orbAnchorRef,
+}) {
+  const idleVideoRef = useRef(null);
+  const bombVideoRef = useRef(null);
+  const reformVideoRef = useRef(null);
+  const wrapRef = useRef(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
+
+  useEffect(() => {
+    const v = idleVideoRef.current;
+    if (!v) return;
+    try {
+      v.playbackRate =
+        voiceState === "speaking" ? 1.85 : voiceState === "listening" ? 1.55 : isActive ? 1.3 : 1.0;
+    } catch {
+      // ignore
+    }
+  }, [voiceState, isActive]);
+
+  useEffect(() => {
+    const bv = bombVideoRef.current;
+    if (!bv || !isBombing) return;
+    try {
+      bv.currentTime = 0;
+      const playPromise = bv.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }, [isBombing, bombKey]);
+
+  useEffect(() => {
+    const rv = reformVideoRef.current;
+    if (!rv || !isReforming) return;
+    try {
+      rv.currentTime = 0;
+      const playPromise = rv.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }, [isReforming, reformKey]);
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const el = wrapRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
+      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / 260));
+      setTilt({ rx: -dy * 8, ry: dx * 10 });
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
+  const w = isMobile ? 142 : 176;
+  const h = Math.round(w * (300 / 320));
+  const showIdle = !isBombing && !isReforming;
+
+  return (
+    <div
+      ref={(node) => {
+        wrapRef.current = node;
+        if (orbAnchorRef) orbAnchorRef.current = node;
+      }}
+      style={{
+        width: `${w}px`,
+        height: `${h}px`,
+        transform:
+          isBombing || isReforming
+            ? "scale(1)"
+            : `perspective(520px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
+      }}
+      className={`odop-cinema-orb-wrap relative flex items-center justify-center transition-transform duration-200 ${
+        voiceState === "speaking" ? "odop-cinema-orb-speaking" : ""
+      } ${voiceState === "listening" ? "odop-cinema-orb-listening" : ""}`}
+    >
+      {/* Seamless Looping 3D Cinema Orb */}
+      <video
+        ref={idleVideoRef}
+        src="/videos/odop-orb-idle.mp4"
+        poster="/images/odop-orb-poster.png"
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        className={`odop-cinema-orb-video absolute inset-0 w-full h-full object-contain pointer-events-none select-none transition-opacity duration-150 ${
+          showIdle ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* Exact Smoky Mushroom Plasma Explosion Clip — Unclipped Wider Stage (1.68x) so full smoke ring expands freely */}
+      <video
+        ref={bombVideoRef}
+        src="/videos/odop-orb-bomb.mp4"
+        muted
+        playsInline
+        preload="auto"
+        className={`odop-cinema-bomb-video pointer-events-none select-none transition-opacity duration-100 ${
+          isBombing ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {/* Exact 8.42s-9.85s Beam Implosion + Swirling Hologram Threads Reform Clip */}
+      <video
+        ref={reformVideoRef}
+        src="/videos/odop-orb-reform.mp4"
+        muted
+        playsInline
+        preload="auto"
+        className={`odop-cinema-reform-video pointer-events-none select-none transition-opacity duration-120 ${
+          isReforming ? "opacity-100" : "opacity-0"
+        }`}
+      />
+    </div>
+  );
+}
+
+/**
+ * 60fps Additive-Bloom Close Laser-Streak Implosion FX (Reference 8.00s - 8.55s)
+ * Dynamically anchors to the live orb DOM coordinates so curved beams & 220 glowing dust grains
+ * suck straight into the orb center on any screen size, then seamlessly hand off to odop-orb-reform.mp4.
+ */
+function HoloCloseImplosionFX({ closeKey, orbAnchorRef }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!closeKey) return undefined;
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return undefined;
+
+    const W = 520;
+    const H = 480;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+
+    // Dynamically lock onto the real orb center on screen
+    let ox = W - 104;
+    let oy = H - 120;
+    if (orbAnchorRef?.current && typeof window !== "undefined") {
+      const rect = orbAnchorRef.current.getBoundingClientRect();
+      if (rect.width > 0) {
+        ox = Math.max(80, Math.min(W - 40, W - (window.innerWidth - (rect.left + rect.width / 2))));
+        oy = Math.max(80, Math.min(H - 40, H - (window.innerHeight - (rect.top + rect.height / 2))));
+      }
+    }
+
+    const beams = Array.from({ length: 38 }, (_, i) => {
+      const angle = Math.PI * 0.76 + (i / 37) * Math.PI * 1.02;
+      const startDist = 130 + ((i * 61) % 225);
+      const curve = (i % 2 === 0 ? 1 : -1) * (18 + (i % 5) * 14);
       return {
         angle,
         startDist,
-        len: 36 + (i % 4) * 20,
-        delay: (i % 5) * 0.035,
-        gold: i % 7 === 0,
+        curve,
+        len: 58 + (i % 5) * 26,
+        delay: (i % 6) * 0.022,
+        gold: i % 10 === 0,
       };
     });
 
-    const duration = effectType === "open" ? 560 : 460;
+    const sandGrains = Array.from({ length: 220 }, (_, i) => {
+      const tSeed = (i * 137.508) % 360;
+      const radSeed = ((i * 47) % 100) / 100;
+      const sx = ox - 285 + ((i * 37) % 300);
+      const sy = oy - 270 + ((i * 53) % 240);
+      return {
+        sx,
+        sy,
+        ctrlDx: (i % 2 === 0 ? 1 : -1) * (25 + (i % 7) * 12),
+        ctrlDy: -20 - (i % 5) * 14,
+        r: 0.75 + (i % 4) * 0.36,
+        delay: radSeed * 0.22,
+        twinkle: tSeed,
+        white: i % 4 === 0,
+        gold: i % 13 === 0,
+      };
+    });
+
+    const totalDuration = 720;
     const startTs = performance.now();
     let rafId = 0;
 
     const render = (now) => {
       const elapsed = now - startTs;
-      const p = Math.min(1, elapsed / duration);
+      const tAll = Math.min(1, elapsed / totalDuration);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
 
-      if (effectType === "open") {
-        // 00:02 — Swirling cyan plasma shockwave burst outward around orb
-        const ease = 1 - Math.pow(1 - p, 3);
-        const fade = p < 0.25 ? p / 0.25 : 1 - (p - 0.25) / 0.75;
+      const p = Math.min(1, elapsed / 640);
 
-        // Expanding energy ring
-        ctx.beginPath();
-        ctx.arc(ox, oy, 24 + ease * 78, 0, Math.PI * 2);
-        ctx.lineWidth = Math.max(1, (1 - p) * 7);
-        ctx.strokeStyle = `rgba(56, 232, 255, ${fade * 0.85})`;
-        ctx.stroke();
-
-        // Swirling plasma puffs around ring
-        for (const w of wisps) {
-          const a = w.angle + ease * 1.15;
-          const r = 18 + ease * w.dist;
-          const px = ox + Math.cos(a) * r;
-          const py = oy + Math.sin(a) * r;
-          const rad = w.radius * (0.6 + ease * 0.9);
-          const g = ctx.createRadialGradient(px, py, 1, px, py, rad);
-          if (w.gold) {
-            g.addColorStop(0, `rgba(254, 240, 138, ${fade * 0.85})`);
-            g.addColorStop(0.5, `rgba(251, 191, 36, ${fade * 0.4})`);
-            g.addColorStop(1, "rgba(251, 191, 36, 0)");
-          } else {
-            g.addColorStop(0, `rgba(186, 250, 255, ${fade * 0.9})`);
-            g.addColorStop(0.45, `rgba(34, 211, 238, ${fade * 0.48})`);
-            g.addColorStop(1, "rgba(14, 165, 233, 0)");
-          }
-          ctx.fillStyle = g;
+      // Sweeping curved energy ribbons around folding HUD
+      if (p < 0.8) {
+        const ap = p / 0.8;
+        const arcAlpha = Math.sin(ap * Math.PI) * 0.82;
+        for (let k = 0; k < 5; k += 1) {
+          const rad = (186 - k * 24) * (1 - ap * 0.68);
+          const a0 = -Math.PI * 0.98 + k * 0.32 + ap * 1.65;
           ctx.beginPath();
-          ctx.arc(px, py, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (effectType === "close") {
-        // 00:08 — Razor-sharp holographic cyan laser streaks imploding into orb core
-        for (const s of streaks) {
-          const lp = Math.max(0, Math.min(1, (p - s.delay) / (1 - s.delay)));
-          const easeIn = lp * lp;
-          const headDist = s.startDist * (1 - easeIn);
-          const tailDist = Math.min(s.startDist, headDist + s.len * (1 - lp * 0.55));
-          const alpha = Math.sin(lp * Math.PI);
-
-          const x1 = ox + Math.cos(s.angle) * tailDist;
-          const y1 = oy + Math.sin(s.angle) * tailDist;
-          const x2 = ox + Math.cos(s.angle) * headDist;
-          const y2 = oy + Math.sin(s.angle) * headDist;
-
-          const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-          grad.addColorStop(0, "rgba(56, 224, 255, 0)");
-          grad.addColorStop(
-            0.7,
-            s.gold ? `rgba(253, 224, 71, ${alpha * 0.9})` : `rgba(56, 232, 255, ${alpha * 0.95})`
-          );
-          grad.addColorStop(1, `rgba(255, 255, 255, ${alpha})`);
-
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.lineWidth = s.gold ? 2.2 : 2.6;
-          ctx.strokeStyle = grad;
+          ctx.arc(ox - 58 * (1 - ap), oy - 68 * (1 - ap), Math.max(10, rad), a0, a0 + 0.95);
+          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = `rgba(103, 232, 249, ${arcAlpha})`;
           ctx.stroke();
         }
+      }
 
-        // Core absorption flash at end of implosion
-        const flash = Math.sin(p * Math.PI);
-        const fg = ctx.createRadialGradient(ox, oy, 2, ox, oy, 56 * flash + 12);
-        fg.addColorStop(0, `rgba(255, 255, 255, ${flash * 0.9})`);
-        fg.addColorStop(0.4, `rgba(56, 232, 255, ${flash * 0.65})`);
-        fg.addColorStop(1, "rgba(14, 165, 233, 0)");
-        ctx.fillStyle = fg;
+      // 38 glowing tapered light beams whipping into core
+      for (const b of beams) {
+        const lp = Math.max(0, Math.min(1, (p - b.delay) / (1 - b.delay)));
+        const easeIn = lp * lp;
+        const headDist = b.startDist * (1 - easeIn);
+        const tailDist = Math.min(b.startDist, headDist + b.len * (1 - lp * 0.42));
+        const alpha = Math.sin(lp * Math.PI);
+
+        const x1 = ox + Math.cos(b.angle) * tailDist;
+        const y1 = oy + Math.sin(b.angle) * tailDist;
+        const x2 = ox + Math.cos(b.angle) * headDist;
+        const y2 = oy + Math.sin(b.angle) * headDist;
+        const mx = (x1 + x2) / 2 + Math.cos(b.angle + Math.PI / 2) * b.curve * (1 - lp);
+        const my = (y1 + y2) / 2 + Math.sin(b.angle + Math.PI / 2) * b.curve * (1 - lp);
+
+        const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+        grad.addColorStop(0, "rgba(56, 224, 255, 0)");
+        grad.addColorStop(
+          0.62,
+          b.gold ? `rgba(253, 224, 71, ${alpha * 0.88})` : `rgba(56, 232, 255, ${alpha * 0.96})`
+        );
+        grad.addColorStop(1, `rgba(255, 255, 255, ${alpha})`);
+
         ctx.beginPath();
-        ctx.arc(ox, oy, 68, 0, Math.PI * 2);
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(mx, my, x2, y2);
+        ctx.lineWidth = b.gold ? 2.0 : 2.6;
+        ctx.strokeStyle = grad;
+        ctx.stroke();
+      }
+
+      // 220 glowing sand-grain dust particles streaming into core
+      for (const g of sandGrains) {
+        const lp = Math.max(0, Math.min(1, (p - g.delay) / (1 - g.delay)));
+        const t = lp * lp;
+        const inv = 1 - t;
+        const cpx = (g.sx + ox) * 0.5 + g.ctrlDx;
+        const cpy = (g.sy + oy) * 0.5 + g.ctrlDy;
+        const px = inv * inv * g.sx + 2 * inv * t * cpx + t * t * ox;
+        const py = inv * inv * g.sy + 2 * inv * t * cpy + t * t * oy;
+
+        const tPrev = Math.max(0, t - 0.06);
+        const invP = 1 - tPrev;
+        const ppx = invP * invP * g.sx + 2 * invP * tPrev * cpx + tPrev * tPrev * ox;
+        const ppy = invP * invP * g.sy + 2 * invP * tPrev * cpy + tPrev * tPrev * oy;
+
+        const twinkle = 0.65 + 0.35 * Math.sin(lp * 18 + g.twinkle);
+        const alpha = Math.sin(lp * Math.PI) * twinkle * 0.95;
+
+        const col = g.gold
+          ? `rgba(253, 224, 71, ${alpha})`
+          : g.white
+            ? `rgba(224, 242, 254, ${alpha})`
+            : `rgba(56, 232, 255, ${alpha})`;
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = g.r * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(ppx, ppy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, g.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      if (p < 1) {
+      // Bright core cyan-white absorption flash right as odop-orb-reform.mp4 takes over
+      const flash = Math.sin(p * Math.PI);
+      const fg = ctx.createRadialGradient(ox, oy, 2, ox, oy, 82 * flash + 14);
+      fg.addColorStop(0, `rgba(255, 255, 255, ${flash * 0.98})`);
+      fg.addColorStop(0.38, `rgba(56, 232, 255, ${flash * 0.82})`);
+      fg.addColorStop(1, "rgba(14, 165, 233, 0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 92, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (tAll < 1) {
         rafId = requestAnimationFrame(render);
       } else {
         ctx.clearRect(0, 0, W, H);
@@ -310,7 +627,7 @@ function HoloTransitionFX({ effectKey, effectType }) {
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [effectKey, effectType]);
+  }, [closeKey, orbAnchorRef]);
 
   return (
     <canvas
@@ -322,570 +639,11 @@ function HoloTransitionFX({ effectKey, effectType }) {
 }
 
 /**
- * TRUE 3D WEBGL THREE.JS HOLOGRAPHIC ORB
- * - Real 3D Fresnel Crystal Glass Outer Sphere (custom GLSL)
- * - Real 3D Volumetric Swirling Plasma Energy Core (custom GLSL)
- * - Real 3D Multi-Ring Gyroscope Assembly (golden radial tick-marks, cyan HUD radar shader band,
- *   counter-rotating tilted inner rings & glowing orbiting light nodes)
- * - Real 3D Rising Sparkle Particle Field + Vertical Holographic Light Projection Cone + 3D Pedestal
- * - Smooth Mouse-Follow 3D Tilt + Soft Elastic Breathing + Click Squish Physics
+ * 60fps Mic-Reactive Dual-Bloom Segmented Dotted Audio Waveform
+ * Connects to live Web Audio API AnalyserNode when listening, with rich organic fallback.
+ * Exact tapered Cyan -> Warm Gold -> Mint-Cyan segmented bars + glowing bloom halo (00:03 - 00:06).
  */
-function ThreeHoloOrb({ voiceState, isActive, isMobile, squishTrigger }) {
-  const mountRef = useRef(null);
-  const stateRef = useRef({ voiceState, isActive });
-  const pointerRef = useRef({ x: 0, y: 0 });
-  const squishTimeRef = useRef(0);
-
-  useEffect(() => {
-    stateRef.current = { voiceState, isActive };
-  }, [voiceState, isActive]);
-
-  useEffect(() => {
-    if (squishTrigger > 0) {
-      squishTimeRef.current = 1.0;
-    }
-  }, [squishTrigger]);
-
-  useEffect(() => {
-    const container = mountRef.current;
-    if (!container) return undefined;
-
-    const width = isMobile ? 140 : 172;
-    const height = isMobile ? 136 : 166;
-
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      return undefined;
-    }
-
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    renderer.setClearColor(0x000000, 0);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
-    camera.position.set(0, 0.35, 6.2);
-    camera.lookAt(0, -0.04, 0);
-
-    const root = new THREE.Group();
-    root.position.y = -0.18;
-    scene.add(root);
-
-    // 1. INNER 3D VOLUMETRIC SWIRLING PLASMA CORE (Custom GLSL Shader)
-    const coreUniforms = {
-      uTime: { value: 0 },
-      uSpeakMix: { value: 0 },
-      uListenMix: { value: 0 },
-    };
-
-    const coreMaterial = new THREE.ShaderMaterial({
-      uniforms: coreUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vPos;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        void main() {
-          float disp = sin(position.x * 5.0 + uTime * 2.4) * cos(position.y * 5.0 - uTime * 2.1) * 0.022;
-          vec3 displaced = position + normal * disp;
-          vPos = displaced;
-          vNormal = normalize(normalMatrix * normal);
-          vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
-          vViewDir = normalize(-mvPos.xyz);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormal;
-        varying vec3 vPos;
-        varying vec3 vViewDir;
-        uniform float uTime;
-        uniform float uSpeakMix;
-        uniform float uListenMix;
-
-        float plasma(vec3 p, float t) {
-          float v = 0.0;
-          v += sin(p.x * 4.2 + t * 1.9 + sin(p.y * 3.8 - t * 1.4));
-          v += sin(p.y * 4.6 - t * 2.2 + cos(p.z * 4.1 + t * 1.6));
-          v += sin(p.z * 5.0 + t * 1.7 + sin(p.x * 3.5 + p.y * 3.5));
-          return v / 3.0;
-        }
-
-        void main() {
-          float ndotv = clamp(abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0, 1.0);
-          float centerHot = pow(ndotv, 2.2);
-          float edgeRim = pow(1.0 - ndotv, 2.1);
-
-          float p1 = plasma(vPos * 2.2, uTime);
-          float p2 = plasma(vPos * 3.6 + vec3(1.7, -1.2, 0.9), -uTime * 1.25);
-          float filament = smoothstep(0.18, 0.85, abs(p1 * 0.6 + p2 * 0.4));
-
-          vec3 idleCyan = vec3(0.08, 0.78, 1.0);
-          vec3 brightAqua = vec3(0.62, 0.97, 1.0);
-          vec3 listenEmerald = vec3(0.16, 0.95, 0.72);
-          vec3 speakGold = vec3(1.0, 0.78, 0.22);
-
-          vec3 baseCol = mix(idleCyan, listenEmerald, uListenMix * 0.45);
-          baseCol = mix(baseCol, speakGold, uSpeakMix * 0.62);
-
-          vec3 col = baseCol * (0.55 + filament * 1.15);
-          col += brightAqua * centerHot * 1.45;
-          col += mix(brightAqua, speakGold, uSpeakMix) * edgeRim * 1.1;
-          col += vec3(1.0) * pow(ndotv, 7.0) * 0.95;
-
-          float alpha = clamp(0.45 + centerHot * 0.55 + filament * 0.35 + edgeRim * 0.45, 0.0, 1.0);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
-
-    const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 64, 64), coreMaterial);
-    root.add(coreMesh);
-
-    const coreGlow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.28, 32, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0xd8faff,
-        transparent: true,
-        opacity: 0.92,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    root.add(coreGlow);
-
-    // 2. OUTER 3D CRYSTAL FRESNEL GLASS SPHERE (Custom GLSL Shader)
-    const glassUniforms = {
-      uSpeakMix: { value: 0 },
-      uListenMix: { value: 0 },
-    };
-
-    const glassMaterial = new THREE.ShaderMaterial({
-      uniforms: glassUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.FrontSide,
-      vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        void main() {
-          vNormal = normalize(normalMatrix * normal);
-          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-          vViewDir = normalize(-mvPos.xyz);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vNormal;
-        varying vec3 vViewDir;
-        uniform float uSpeakMix;
-        uniform float uListenMix;
-
-        void main() {
-          vec3 N = normalize(vNormal);
-          vec3 V = normalize(vViewDir);
-          float ndotv = clamp(dot(N, V), 0.0, 1.0);
-          float fresnel = pow(1.0 - ndotv, 2.35);
-
-          vec3 L1 = normalize(vec3(-0.65, 0.85, 0.75));
-          vec3 H1 = normalize(L1 + V);
-          float spec1 = pow(max(dot(N, H1), 0.0), 42.0);
-          float softSpec = pow(max(dot(N, H1), 0.0), 8.0) * 0.24;
-
-          vec3 L2 = normalize(vec3(0.55, -0.75, 0.4));
-          vec3 H2 = normalize(L2 + V);
-          float spec2 = pow(max(dot(N, H2), 0.0), 16.0) * 0.42;
-
-          vec3 rimCyan = vec3(0.45, 0.93, 1.0);
-          vec3 rimGold = vec3(1.0, 0.84, 0.36);
-          vec3 rimCol = mix(rimCyan, rimGold, uSpeakMix * 0.55);
-
-          vec3 col = rimCol * (fresnel * 1.35 + 0.08);
-          col += vec3(0.95, 0.99, 1.0) * (spec1 * 1.15 + softSpec);
-          col += rimGold * spec2;
-
-          float alpha = clamp(0.10 + fresnel * 0.82 + spec1 * 0.85 + softSpec * 0.45, 0.0, 0.96);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
-
-    const outerGlassMesh = new THREE.Mesh(new THREE.SphereGeometry(1.04, 64, 64), glassMaterial);
-    root.add(outerGlassMesh);
-
-    // 3. TRUE 3D GYROSCOPIC SATURN RING ASSEMBLY
-    const saturnGroup = new THREE.Group();
-    saturnGroup.rotation.x = 1.24;
-    saturnGroup.rotation.y = -0.18;
-    root.add(saturnGroup);
-
-    const radarUniforms = {
-      uTime: { value: 0 },
-      uSpeakMix: { value: 0 },
-    };
-    const radarMat = new THREE.ShaderMaterial({
-      uniforms: radarUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        uniform float uTime;
-        uniform float uSpeakMix;
-        void main() {
-          vec2 p = (vUv - 0.5) * 2.0;
-          float r = length(p);
-          float angle = atan(p.y, p.x);
-
-          float seg1 = smoothstep(0.15, 0.65, sin(angle * 3.0 + uTime * 1.8));
-          float seg2 = smoothstep(0.45, 0.9, sin(angle * 8.0 - uTime * 2.5));
-          float radialEdge = smoothstep(0.68, 0.78, r) * (1.0 - smoothstep(0.94, 1.0, r));
-
-          vec3 cCyan = vec3(0.18, 0.86, 1.0);
-          vec3 cGold = vec3(1.0, 0.82, 0.32);
-          vec3 col = mix(cCyan, cGold, uSpeakMix * 0.55 + seg2 * 0.2);
-          float alpha = radialEdge * (0.20 + seg1 * 0.42 + seg2 * 0.25);
-          gl_FragColor = vec4(col, alpha);
-        }
-      `,
-    });
-    const radarDisk = new THREE.Mesh(new THREE.RingGeometry(1.22, 1.62, 96), radarMat);
-    saturnGroup.add(radarDisk);
-
-    const outerGoldGroup = new THREE.Group();
-    saturnGroup.add(outerGoldGroup);
-
-    const goldRingMat = new THREE.MeshBasicMaterial({
-      color: 0xfde070,
-      transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    outerGoldGroup.add(
-      new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.017, 16, 128), goldRingMat)
-    );
-
-    const tickGeoLong = new THREE.BoxGeometry(0.18, 0.022, 0.022);
-    const tickGeoShort = new THREE.BoxGeometry(0.09, 0.016, 0.016);
-    for (let i = 0; i < 16; i += 1) {
-      const a = (i / 16) * Math.PI * 2;
-      const isMajor = i % 4 === 0;
-      const tick = new THREE.Mesh(isMajor ? tickGeoLong : tickGeoShort, goldRingMat);
-      const rad = isMajor ? 1.72 : 1.68;
-      tick.position.set(Math.cos(a) * rad, Math.sin(a) * rad, 0);
-      tick.rotation.z = a;
-      outerGoldGroup.add(tick);
-    }
-
-    const innerGoldRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.22, 0.014, 16, 96),
-      new THREE.MeshBasicMaterial({
-        color: 0xfbbf24,
-        transparent: true,
-        opacity: 0.78,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    saturnGroup.add(innerGoldRing);
-
-    const cyanOrbitGroup = new THREE.Group();
-    cyanOrbitGroup.rotation.x = 1.05;
-    cyanOrbitGroup.rotation.y = 0.42;
-    root.add(cyanOrbitGroup);
-
-    cyanOrbitGroup.add(
-      new THREE.Mesh(
-        new THREE.TorusGeometry(1.42, 0.013, 16, 112),
-        new THREE.MeshBasicMaterial({
-          color: 0x67e8f9,
-          transparent: true,
-          opacity: 0.75,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        })
-      )
-    );
-
-    const nodeGeo = new THREE.SphereGeometry(0.048, 16, 16);
-    const nodeMat = new THREE.MeshBasicMaterial({
-      color: 0xe0fbff,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    for (let n = 0; n < 3; n += 1) {
-      const a = (n * Math.PI * 2) / 3;
-      const node = new THREE.Mesh(nodeGeo, nodeMat);
-      node.position.set(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0);
-      cyanOrbitGroup.add(node);
-    }
-
-    // 4. HOLOGRAPHIC PEDESTAL HALO RINGS UNDER THE ORB
-    const pedestalGroup = new THREE.Group();
-    pedestalGroup.position.y = -1.24;
-    pedestalGroup.rotation.x = Math.PI / 2;
-    scene.add(pedestalGroup);
-
-    const pedOuter = new THREE.Mesh(
-      new THREE.RingGeometry(0.88, 0.95, 64),
-      new THREE.MeshBasicMaterial({
-        color: 0x38e8ff,
-        transparent: true,
-        opacity: 0.55,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    const pedInner = new THREE.Mesh(
-      new THREE.RingGeometry(0.62, 0.68, 64),
-      new THREE.MeshBasicMaterial({
-        color: 0xfde047,
-        transparent: true,
-        opacity: 0.72,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    pedestalGroup.add(pedOuter, pedInner);
-
-    // 5. TRUE 3D RISING SPARKLES & VERTICAL HOLOGRAPHIC LIGHT BEAMS
-    const particleCount = 42;
-    const pPositions = new Float32Array(particleCount * 3);
-    const pSeeds = new Float32Array(particleCount);
-    const pColors = new Float32Array(particleCount * 3);
-
-    for (let i = 0; i < particleCount; i += 1) {
-      const angle = (i / particleCount) * Math.PI * 2 + (i % 5) * 0.7;
-      const radius = 0.25 + (((i * 37) % 100) / 100) * 1.1;
-      pPositions[i * 3] = Math.cos(angle) * radius;
-      pPositions[i * 3 + 1] = -0.3 + (i / particleCount) * 2.2;
-      pPositions[i * 3 + 2] = Math.sin(angle) * radius;
-      pSeeds[i] = i / particleCount;
-
-      const isGold = i % 4 === 0;
-      pColors[i * 3] = isGold ? 1.0 : 0.45;
-      pColors[i * 3 + 1] = isGold ? 0.88 : 0.95;
-      pColors[i * 3 + 2] = isGold ? 0.35 : 1.0;
-    }
-
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
-    particleGeo.setAttribute("aSeed", new THREE.BufferAttribute(pSeeds, 1));
-    particleGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
-
-    const particleUniforms = {
-      uTime: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-    };
-
-    const particleMat = new THREE.ShaderMaterial({
-      uniforms: particleUniforms,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      vertexColors: true,
-      vertexShader: `
-        attribute float aSeed;
-        varying vec3 vColor;
-        varying float vAlpha;
-        uniform float uTime;
-        uniform float uPixelRatio;
-        void main() {
-          vColor = color;
-          float prog = fract(aSeed + uTime * 0.19);
-          vec3 p = position;
-          p.y = -0.15 + prog * 2.15;
-          p.x += sin(uTime * 1.6 + aSeed * 18.0) * 0.12;
-          p.z += cos(uTime * 1.4 + aSeed * 14.0) * 0.12;
-          vAlpha = sin(prog * 3.14159);
-          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = (18.0 * uPixelRatio) * (0.65 + 0.55 * vAlpha) / max(-mvPos.z, 1.0);
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: `
-        varying vec3 vColor;
-        varying float vAlpha;
-        void main() {
-          float d = length(gl_PointCoord - vec2(0.5));
-          if (d > 0.5) discard;
-          float glow = pow(1.0 - d * 2.0, 2.2);
-          gl_FragColor = vec4(vColor * 1.4, glow * vAlpha);
-        }
-      `,
-    });
-
-    scene.add(new THREE.Points(particleGeo, particleMat));
-
-    const beamsGroup = new THREE.Group();
-    scene.add(beamsGroup);
-    const beamMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        varying vec2 vUv;
-        void main() {
-          float xFade = 1.0 - abs(vUv.x - 0.5) * 2.0;
-          float yFade = sin(vUv.y * 3.14159) * (1.0 - vUv.y * 0.35);
-          float alpha = pow(max(xFade, 0.0), 2.5) * yFade * 0.56;
-          gl_FragColor = vec4(0.42, 0.94, 1.0, alpha);
-        }
-      `,
-    });
-
-    const beamSpecs = [
-      { x: -0.78, h: 1.5, z: -0.25 },
-      { x: -0.34, h: 1.9, z: -0.4 },
-      { x: 0.12, h: 1.7, z: -0.3 },
-      { x: 0.56, h: 1.95, z: -0.35 },
-      { x: 0.88, h: 1.4, z: -0.2 },
-    ];
-    const beamMeshes = beamSpecs.map((spec) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.055, spec.h), beamMat);
-      m.position.set(spec.x, 0.65, spec.z);
-      beamsGroup.add(m);
-      return m;
-    });
-
-    const handlePointerMove = (e) => {
-      const rect = container.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      pointerRef.current.x = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
-      pointerRef.current.y = Math.max(-1, Math.min(1, (e.clientY - cy) / 260));
-    };
-    window.addEventListener("pointermove", handlePointerMove, { passive: true });
-
-    let rafId = 0;
-    let t = 0;
-    let lastNow = performance.now();
-    let speakLerp = 0;
-    let listenLerp = 0;
-
-    const animate = (now) => {
-      const dt = Math.min((now - lastNow) / 1000, 0.05);
-      lastNow = now;
-
-      const { voiceState: vs, isActive: active } = stateRef.current;
-      const targetSpeak = vs === "speaking" ? 1 : 0;
-      const targetListen = vs === "listening" ? 1 : 0;
-      speakLerp += (targetSpeak - speakLerp) * Math.min(1, dt * 6);
-      listenLerp += (targetListen - listenLerp) * Math.min(1, dt * 6);
-
-      const speed = 1.0 + listenLerp * 1.15 + speakLerp * 1.55 + (active ? 0.35 : 0);
-      t += dt * speed;
-
-      coreUniforms.uTime.value = t;
-      coreUniforms.uSpeakMix.value = speakLerp;
-      coreUniforms.uListenMix.value = listenLerp;
-      glassUniforms.uSpeakMix.value = speakLerp;
-      glassUniforms.uListenMix.value = listenLerp;
-      radarUniforms.uTime.value = t;
-      radarUniforms.uSpeakMix.value = speakLerp;
-      particleUniforms.uTime.value = t;
-
-      const breathe = 1.0 + Math.sin(t * 2.1) * (active ? 0.055 : 0.032);
-      let sx = breathe;
-      let sy = breathe;
-      let sz = breathe;
-      if (squishTimeRef.current > 0.01) {
-        squishTimeRef.current = Math.max(0, squishTimeRef.current - dt * 2.8);
-        const sq = Math.sin(squishTimeRef.current * Math.PI * 2.5) * squishTimeRef.current * 0.16;
-        sx += sq;
-        sy -= sq;
-        sz += sq;
-      }
-      root.scale.set(sx, sy, sz);
-      root.position.y = -0.18 + Math.sin(t * 1.7) * (active ? 0.11 : 0.07);
-
-      root.rotation.y += (pointerRef.current.x * 0.38 - root.rotation.y) * Math.min(1, dt * 5);
-      root.rotation.x += (pointerRef.current.y * 0.28 - root.rotation.x) * Math.min(1, dt * 5);
-
-      coreMesh.rotation.y = t * 0.55;
-      coreMesh.rotation.x = t * 0.28;
-      outerGoldGroup.rotation.z = t * 0.65;
-      innerGoldRing.rotation.z = -t * 0.95;
-      cyanOrbitGroup.rotation.z = -t * 0.85;
-      cyanOrbitGroup.rotation.y = 0.42 + Math.sin(t * 0.7) * 0.22;
-
-      const pedPulse = 0.95 + Math.sin(t * 2.2) * 0.08;
-      pedestalGroup.scale.set(pedPulse, pedPulse, 1);
-
-      beamMeshes.forEach((bm, idx) => {
-        bm.position.y = 0.62 + Math.sin(t * 1.5 + idx * 1.3) * 0.14;
-      });
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(animate);
-    };
-
-    rafId = requestAnimationFrame(animate);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("pointermove", handlePointerMove);
-      scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
-        }
-      });
-      renderer.dispose();
-    };
-  }, [isMobile]);
-
-  return (
-    <div
-      ref={mountRef}
-      style={{
-        width: isMobile ? 140 : 172,
-        height: isMobile ? 136 : 166,
-      }}
-      className="pointer-events-none flex items-center justify-center"
-    />
-  );
-}
-
-/**
- * 60fps Additive-Bloom HTML5 Canvas Audio Waveform
- * Exact tapered Cyan -> Warm Gold -> Mint-Cyan glowing waveform.
- */
-function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
+function HoloWaveformCanvas({ voiceState, analyserRef, width = 156, height = 38 }) {
   const canvasRef = useRef(null);
   const vsRef = useRef(voiceState);
 
@@ -905,7 +663,8 @@ function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
 
-    const barCount = Math.max(25, Math.floor(width / 5.2));
+    const barCount = Math.max(27, Math.floor(width / 5.0));
+    const freqData = new Uint8Array(64);
     let rafId = 0;
     let phase = 0;
     let lastTs = performance.now();
@@ -915,8 +674,21 @@ function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
       lastTs = now;
       const vs = vsRef.current;
       const active = vs === "listening" || vs === "speaking";
-      const speed = vs === "speaking" ? 7.2 : vs === "listening" ? 4.8 : 1.6;
+      const speed = vs === "speaking" ? 7.6 : vs === "listening" ? 5.0 : 1.9;
       phase += dt * speed;
+
+      let hasLiveAudio = false;
+      const analyser = analyserRef?.current;
+      if (vs === "listening" && analyser) {
+        try {
+          analyser.getByteFrequencyData(freqData);
+          let sum = 0;
+          for (let k = 0; k < 32; k += 1) sum += freqData[k];
+          if (sum > 40) hasLiveAudio = true;
+        } catch {
+          hasLiveAudio = false;
+        }
+      }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
@@ -924,19 +696,52 @@ function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
 
       const midY = height / 2;
       const gap = width / barCount;
-      const barW = Math.max(2, gap * 0.48);
+      const barW = Math.max(1.8, gap * 0.44);
+
+      // Soft horizontal ambient halo under the center waveform
+      const haloGrad = ctx.createLinearGradient(0, midY, width, midY);
+      haloGrad.addColorStop(0, "rgba(56, 232, 255, 0)");
+      haloGrad.addColorStop(0.32, `rgba(56, 232, 255, ${active ? 0.22 : 0.09})`);
+      haloGrad.addColorStop(0.5, `rgba(253, 224, 71, ${active ? 0.28 : 0.1})`);
+      haloGrad.addColorStop(0.68, `rgba(56, 232, 255, ${active ? 0.22 : 0.09})`);
+      haloGrad.addColorStop(1, "rgba(56, 232, 255, 0)");
+      ctx.fillStyle = haloGrad;
+      ctx.fillRect(0, midY - 6, width, 12);
+
+      // Dotted glowing center baseline
+      for (let d = 0; d < barCount; d += 1) {
+        const dn = d / (barCount - 1);
+        const dx = d * gap + gap / 2;
+        const da = Math.sin(dn * Math.PI) * 0.9;
+        ctx.fillStyle =
+          dn > 0.34 && dn < 0.66
+            ? `rgba(253, 224, 71, ${da})`
+            : `rgba(56, 232, 255, ${da})`;
+        ctx.beginPath();
+        ctx.arc(dx, midY, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       for (let i = 0; i < barCount; i += 1) {
         const norm = i / (barCount - 1);
         const edgeFade = Math.sin(norm * Math.PI);
-        const envelope = Math.pow(edgeFade, 1.35);
+        const packetShape = 0.42 + 0.58 * Math.pow(Math.abs(Math.sin(norm * Math.PI * 3.5)), 0.82);
+        const envelope = Math.pow(edgeFade, 1.2) * packetShape;
 
-        const wave1 = Math.abs(Math.sin(phase + i * 0.45));
-        const wave2 = Math.abs(Math.sin(phase * 1.45 - i * 0.28));
-        const wave3 = Math.abs(Math.cos(phase * 0.7 + i * 0.75));
-        const energy = active
-          ? 0.22 + (wave1 * 0.48 + wave2 * 0.32 + wave3 * 0.2) * 0.78
-          : 0.16 + wave1 * 0.16;
+        let energy;
+        if (hasLiveAudio) {
+          const bin = Math.min(31, Math.floor(Math.abs(norm - 0.5) * 48));
+          const liveLevel = freqData[bin] / 255;
+          const shimmer = 0.12 * Math.abs(Math.sin(phase + i * 0.6));
+          energy = Math.min(1, 0.2 + liveLevel * 0.92 + shimmer);
+        } else {
+          const wave1 = Math.abs(Math.sin(phase + i * 0.52));
+          const wave2 = Math.abs(Math.sin(phase * 1.55 - i * 0.31));
+          const wave3 = Math.abs(Math.cos(phase * 0.78 + i * 0.82));
+          energy = active
+            ? 0.24 + (wave1 * 0.46 + wave2 * 0.34 + wave3 * 0.2) * 0.76
+            : 0.16 + wave1 * 0.22;
+        }
 
         const barH = Math.max(2.2, envelope * energy * (height * 0.92));
         const x = i * gap + (gap - barW) / 2;
@@ -944,25 +749,40 @@ function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
 
         let strokeColor;
         let glowColor;
-        if (norm > 0.36 && norm < 0.62) {
+        if ((norm > 0.34 && norm < 0.54) || (norm > 0.62 && norm < 0.75)) {
           strokeColor = "#fde047";
-          glowColor = "rgba(251, 191, 36, 0.85)";
-        } else if (norm >= 0.62 && norm < 0.76) {
+          glowColor = "rgba(251, 191, 36, 0.92)";
+        } else if (norm >= 0.54 && norm <= 0.62) {
           strokeColor = "#6ee7b7";
-          glowColor = "rgba(52, 211, 153, 0.8)";
+          glowColor = "rgba(52, 211, 153, 0.86)";
         } else {
           strokeColor = "#38e8ff";
-          glowColor = "rgba(34, 211, 238, 0.85)";
+          glowColor = "rgba(34, 211, 238, 0.95)";
         }
 
-        ctx.shadowBlur = active ? 8 : 4;
+        // Layer 1: Soft wide outer neon bloom bar
+        ctx.shadowBlur = active ? 13 : 5;
         ctx.shadowColor = glowColor;
-        ctx.fillStyle = strokeColor;
-
-        const r = barW / 2;
+        ctx.fillStyle = glowColor;
+        ctx.globalAlpha = 0.55;
         ctx.beginPath();
-        ctx.roundRect(x, y, barW, barH, r);
+        ctx.roundRect(x - 0.4, y, barW + 0.8, barH, barW);
         ctx.fill();
+
+        // Layer 2: Crisp segmented/dotted bright core matching video's equalizer texture
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = active ? 6 : 2;
+        ctx.fillStyle = strokeColor;
+        const segStep = 3.1;
+        const segH = 2.1;
+        const halfH = barH / 2;
+        for (let dy = 0; dy < halfH; dy += segStep) {
+          const hChunk = Math.min(segH, halfH - dy);
+          ctx.fillRect(x, midY - dy - hChunk, barW, hChunk);
+          if (dy > 0) {
+            ctx.fillRect(x, midY + dy, barW, hChunk);
+          }
+        }
       }
 
       rafId = requestAnimationFrame(render);
@@ -970,7 +790,7 @@ function HoloWaveformCanvas({ voiceState, width = 152, height = 34 }) {
 
     rafId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafId);
-  }, [width, height]);
+  }, [width, height, analyserRef]);
 
   return <canvas ref={canvasRef} className="block pointer-events-none shrink-0" />;
 }
@@ -984,27 +804,24 @@ export default function OdopLiveVoiceOrb({
   pendingBulkCount = 0,
   onHighlightTarget,
   onNavigateTab,
-  /**
-   * Optional plug-and-play backend handler.
-   * Receives ONLY safe non-PII UI context:
-   *   { query, activeTab, kycState, productCount, orderCount, pendingBulkCount, lang }
-   * Should return: { reply: string, highlightTarget?: string, navigateTo?: string }
-   */
   onAskAssistant,
 }) {
-  // mode: "idle" | "voice" | "chat"
-  const [mode, setMode] = useState("idle");
-  const [isClosing, setIsClosing] = useState(false);
-  const [fxState, setFxState] = useState({ key: 0, type: null });
+  // stage: "idle" | "bomb_waves" | "voice" | "chat" | "closing" | "reassembling"
+  const [stage, setStage] = useState("idle");
+  const [isBombing, setIsBombing] = useState(false);
+  const [bombKey, setBombKey] = useState(0);
+  const [reformKey, setReformKey] = useState(0);
+  const [showFloatingWaves, setShowFloatingWaves] = useState(false);
+  const [closeGoldFlare, setCloseGoldFlare] = useState(false);
+  const [closeFxKey, setCloseFxKey] = useState(0);
+  const [closingFromMode, setClosingFromMode] = useState("voice");
 
-  // voiceState: "idle" | "listening" | "thinking" | "speaking"
   const [voiceState, setVoiceState] = useState("idle");
   const [lang, setLang] = useState("hi-IN");
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [liveCaption, setLiveCaption] = useState("");
   const [draftInput, setDraftInput] = useState("");
   const [speechSupported, setSpeechSupported] = useState(true);
-  const [squishCount, setSquishCount] = useState(0);
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 640 : false
   );
@@ -1020,12 +837,101 @@ export default function OdopLiveVoiceOrb({
 
   const recognitionRef = useRef(null);
   const liveSessionActiveRef = useRef(false);
-  const modeRef = useRef(mode);
+  const stageRef = useRef(stage);
   const langRef = useRef(lang);
   const ttsEnabledRef = useRef(ttsEnabled);
   const chatScrollRef = useRef(null);
   const spotlightTimerRef = useRef(null);
-  const closeTimerRef = useRef(null);
+  const timersRef = useRef([]);
+  const orbAnchorRef = useRef(null);
+
+  // Live Web Audio API mic analyser refs
+  const audioCtxRef = useRef(null);
+  const analyserRef = useRef(null);
+  const micStreamRef = useRef(null);
+
+  // Preloaded exact sci-fi SFX from reference video
+  const openSfxRef = useRef(null);
+  const closeSfxRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const openAudio = new Audio("/audio/odop-open-sfx.mp3");
+      openAudio.preload = "auto";
+      openAudio.volume = 0.55;
+      openSfxRef.current = openAudio;
+
+      const closeAudio = new Audio("/audio/odop-close-sfx.mp3");
+      closeAudio.preload = "auto";
+      closeAudio.volume = 0.55;
+      closeSfxRef.current = closeAudio;
+    } catch {
+      // ignore if audio unavailable
+    }
+  }, []);
+
+  const playSfx = useCallback((refObj) => {
+    if (!ttsEnabledRef.current || !refObj?.current) return;
+    try {
+      refObj.current.currentTime = 0;
+      const p = refObj.current.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const startMicAnalyser = useCallback(async () => {
+    if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) return;
+    if (analyserRef.current && micStreamRef.current) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        stream.getTracks().forEach((tr) => tr.stop());
+        return;
+      }
+      const ctx = new AudioCtx();
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.72;
+      source.connect(analyser);
+      audioCtxRef.current = ctx;
+      analyserRef.current = analyser;
+      micStreamRef.current = stream;
+    } catch {
+      // Graceful fallback to animated waveform if mic stream blocked
+    }
+  }, []);
+
+  const stopMicAnalyser = useCallback(() => {
+    try {
+      micStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+    } catch {
+      // ignore
+    }
+    micStreamRef.current = null;
+    analyserRef.current = null;
+    try {
+      audioCtxRef.current?.close();
+    } catch {
+      // ignore
+    }
+    audioCtxRef.current = null;
+  }, []);
+
+  const addTimer = useCallback((fn, ms) => {
+    const id = setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((id) => clearTimeout(id));
+    timersRef.current = [];
+  }, []);
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 640);
@@ -1034,8 +940,8 @@ export default function OdopLiveVoiceOrb({
   }, []);
 
   useEffect(() => {
-    modeRef.current = mode;
-  }, [mode]);
+    stageRef.current = stage;
+  }, [stage]);
 
   useEffect(() => {
     langRef.current = lang;
@@ -1049,29 +955,29 @@ export default function OdopLiveVoiceOrb({
     if (chatScrollRef.current) {
       chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
-  }, [messages, mode]);
+  }, [messages, stage]);
 
   useEffect(() => {
     const SpeechRec =
       typeof window !== "undefined" &&
       (window.SpeechRecognition || window.webkitSpeechRecognition);
-    if (!SpeechRec) {
-      setSpeechSupported(false);
-    }
+    if (!SpeechRec) setSpeechSupported(false);
+
     return () => {
       liveSessionActiveRef.current = false;
+      clearAllTimers();
+      stopMicAnalyser();
       try {
         recognitionRef.current?.stop();
       } catch {
-        // ignore cleanup error
+        // ignore
       }
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
       if (spotlightTimerRef.current) clearTimeout(spotlightTimerRef.current);
-      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
-  }, []);
+  }, [clearAllTimers, stopMicAnalyser]);
 
   const triggerSpotlight = useCallback(
     (targetId) => {
@@ -1089,6 +995,7 @@ export default function OdopLiveVoiceOrb({
 
   const stopSpeechAndMic = useCallback(() => {
     liveSessionActiveRef.current = false;
+    stopMicAnalyser();
     try {
       recognitionRef.current?.stop();
     } catch {
@@ -1099,10 +1006,12 @@ export default function OdopLiveVoiceOrb({
       window.speechSynthesis.cancel();
     }
     setVoiceState("idle");
-  }, []);
+  }, [stopMicAnalyser]);
 
   const startListeningLoop = useCallback(() => {
     if (typeof window === "undefined") return;
+    startMicAnalyser();
+
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       setSpeechSupported(false);
@@ -1137,11 +1046,8 @@ export default function OdopLiveVoiceOrb({
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const piece = event.results[i][0]?.transcript || "";
-        if (event.results[i].isFinal) {
-          finalTranscript += piece;
-        } else {
-          interim += piece;
-        }
+        if (event.results[i].isFinal) finalTranscript += piece;
+        else interim += piece;
       }
       const preview = (finalTranscript || interim).trim();
       if (preview) setLiveCaption(preview);
@@ -1157,6 +1063,7 @@ export default function OdopLiveVoiceOrb({
         );
       } else if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         liveSessionActiveRef.current = false;
+        stopMicAnalyser();
         setVoiceState("idle");
         setLiveCaption("Mic permission allow karein ya ⋮ se type karein");
       }
@@ -1166,9 +1073,19 @@ export default function OdopLiveVoiceOrb({
       const spoken = finalTranscript.trim();
       if (spoken && liveSessionActiveRef.current) {
         handleUserQueryRef.current?.(spoken, { fromVoice: true });
-      } else if (liveSessionActiveRef.current && modeRef.current !== "idle") {
+      } else if (
+        liveSessionActiveRef.current &&
+        stageRef.current !== "idle" &&
+        stageRef.current !== "closing" &&
+        stageRef.current !== "reassembling"
+      ) {
         setTimeout(() => {
-          if (liveSessionActiveRef.current && modeRef.current !== "idle") {
+          if (
+            liveSessionActiveRef.current &&
+            stageRef.current !== "idle" &&
+            stageRef.current !== "closing" &&
+            stageRef.current !== "reassembling"
+          ) {
             startListeningLoop();
           }
         }, 350);
@@ -1181,7 +1098,7 @@ export default function OdopLiveVoiceOrb({
     } catch {
       setVoiceState("idle");
     }
-  }, []);
+  }, [startMicAnalyser, stopMicAnalyser]);
 
   const speakReplyAndResume = useCallback(
     (replyText, shouldResumeMic) => {
@@ -1209,7 +1126,13 @@ export default function OdopLiveVoiceOrb({
         utterance.onstart = () => setVoiceState("speaking");
 
         utterance.onend = () => {
-          if (shouldResumeMic && liveSessionActiveRef.current && modeRef.current !== "idle") {
+          if (
+            shouldResumeMic &&
+            liveSessionActiveRef.current &&
+            stageRef.current !== "idle" &&
+            stageRef.current !== "closing" &&
+            stageRef.current !== "reassembling"
+          ) {
             startListeningLoop();
           } else {
             setVoiceState("idle");
@@ -1217,7 +1140,13 @@ export default function OdopLiveVoiceOrb({
         };
 
         utterance.onerror = () => {
-          if (shouldResumeMic && liveSessionActiveRef.current && modeRef.current !== "idle") {
+          if (
+            shouldResumeMic &&
+            liveSessionActiveRef.current &&
+            stageRef.current !== "idle" &&
+            stageRef.current !== "closing" &&
+            stageRef.current !== "reassembling"
+          ) {
             startListeningLoop();
           } else {
             setVoiceState("idle");
@@ -1251,7 +1180,6 @@ export default function OdopLiveVoiceOrb({
         { id: `u-${Date.now()}`, role: "user", text: cleaned },
       ]);
 
-      // Strictly safe non-PII UI context only
       const safeContext = {
         query: cleaned,
         activeTab,
@@ -1281,9 +1209,7 @@ export default function OdopLiveVoiceOrb({
       ]);
       setLiveCaption(result.reply);
 
-      if (result.highlightTarget) {
-        triggerSpotlight(result.highlightTarget);
-      }
+      if (result.highlightTarget) triggerSpotlight(result.highlightTarget);
       if (result.navigateTo && typeof onNavigateTab === "function") {
         onNavigateTab(result.navigateTo);
       }
@@ -1308,35 +1234,69 @@ export default function OdopLiveVoiceOrb({
     handleUserQueryRef.current = handleUserQuery;
   }, [handleUserQuery]);
 
-  // Exact 00:08 holographic light-streak implosion close sequence
+  // Exact 7.85s - 9.85s Close Sequence:
+  // Gold X flare -> 3D HUD fold + curved beams -> exact cinema odop-orb-reform.mp4 -> seamless idle orb
   const handleCloseWithImplosion = useCallback(() => {
-    if (isClosing || modeRef.current === "idle") return;
+    if (stageRef.current === "idle" || stageRef.current === "closing" || stageRef.current === "reassembling") return;
+    clearAllTimers();
     stopSpeechAndMic();
     triggerSpotlight(null);
-    setSquishCount((c) => c + 1);
-    setIsClosing(true);
-    setFxState({ key: Date.now(), type: "close" });
+    playSfx(closeSfxRef);
 
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => {
-      setIsClosing(false);
-      setMode("idle");
+    const prevMode = stageRef.current === "chat" ? "chat" : "voice";
+    setClosingFromMode(prevMode);
+    setCloseGoldFlare(true);
+
+    addTimer(() => {
+      setCloseGoldFlare(false);
+      setStage("closing");
+      setCloseFxKey(Date.now());
+    }, 150);
+
+    addTimer(() => {
+      setIsBombing(false);
+      setShowFloatingWaves(false);
+      setStage("reassembling");
+      setReformKey((k) => k + 1);
       setLiveCaption("");
-    }, 420);
-  }, [isClosing, stopSpeechAndMic, triggerSpotlight]);
+    }, 640);
 
+    addTimer(() => {
+      setStage("idle");
+    }, 2020);
+  }, [addTimer, clearAllTimers, playSfx, stopSpeechAndMic, triggerSpotlight]);
+
+  // Exact 1.35s - 2.75s Open Sequence:
+  // Unclipped smoky mushroom plasma bomb burst -> floating waves -> chamfered voice bar
   const handleOrbClick = () => {
-    if (isClosing) return;
-    setSquishCount((c) => c + 1);
-    if (mode === "idle") {
-      // Exact 00:02 plasma shockwave burst + voice bar holographic materialize
-      setFxState({ key: Date.now(), type: "open" });
-      setMode("voice");
+    if (stage === "closing" || stage === "reassembling") return;
+
+    if (stage === "idle") {
+      clearAllTimers();
+      playSfx(openSfxRef);
+      setStage("bomb_waves");
+      setIsBombing(true);
+      setBombKey((k) => k + 1);
+      setShowFloatingWaves(false);
+
       liveSessionActiveRef.current = true;
       setLiveCaption(
         lang === "hi-IN" ? "Sun raha hoon... boliye" : "Listening... speak now"
       );
       startListeningLoop();
+
+      addTimer(() => {
+        setShowFloatingWaves(true);
+      }, 420);
+
+      addTimer(() => {
+        setShowFloatingWaves(false);
+        setStage("voice");
+      }, 780);
+
+      addTimer(() => {
+        setIsBombing(false);
+      }, 1100);
     } else {
       handleCloseWithImplosion();
     }
@@ -1353,8 +1313,7 @@ export default function OdopLiveVoiceOrb({
   };
 
   const handleOpenChatFromDots = () => {
-    setFxState({ key: Date.now(), type: "open" });
-    setMode("chat");
+    setStage("chat");
   };
 
   const handleFormSubmit = (e) => {
@@ -1365,262 +1324,333 @@ export default function OdopLiveVoiceOrb({
     handleUserQuery(text, { fromVoice: false });
   };
 
-  const isActive = mode !== "idle";
+  const isActive = stage !== "idle";
+  const isReforming = stage === "reassembling";
+  const showVoiceBar = stage === "voice" || (stage === "closing" && closingFromMode === "voice");
+  const showChatHud = stage === "chat" || (stage === "closing" && closingFromMode === "chat");
+  const beamMode = !showChatHud && !isBombing && !isReforming && stage !== "closing"
+    ? stage === "voice"
+      ? "voice"
+      : "idle"
+    : "off";
 
   return (
     <>
-      {/* Exact 00:02 Open Plasma Burst & 00:08 Close Holographic Light-Streak Implosion */}
-      <HoloTransitionFX effectKey={fxState.key} effectType={fxState.type} />
+      {/* Exact 8.00s - 8.55s Close Holographic Curved Beams + Sand-Grain Dust Implosion */}
+      <HoloCloseImplosionFX closeKey={closeFxKey} orbAnchorRef={orbAnchorRef} />
 
-      <div
-        className="fixed bottom-[34px] right-2 sm:bottom-[42px] sm:right-4 z-50 flex flex-col items-end gap-1.5 pointer-events-none select-none"
-        aria-live="polite"
-      >
-        {/* 1. FULL HOLOGRAPHIC CHAT HUD — Opens ONLY when user clicks 3-dot (⋮) */}
-        {mode === "chat" && (
-          <div
-            className={`pointer-events-auto odop-hud-chamfer w-[312px] sm:w-[370px] max-w-[calc(100vw-1.25rem)] flex flex-col overflow-hidden ${
-              isClosing ? "odop-holo-implode" : "odop-holo-pop"
-            }`}
-          >
-            <SciFiChamferBorder speaking={voiceState === "speaking"} />
-
-            {/* Header */}
-            <div className="relative z-10 px-4 py-2.5 flex items-center justify-between gap-2 border-b border-cyan-300/20">
-              <span className="text-[12px] font-extrabold tracking-[0.11em] text-amber-200 uppercase drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]">
-                ODOP AI SAHAYAK
-              </span>
-
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setLang((prev) => (prev === "hi-IN" ? "en-IN" : "hi-IN"))}
-                  className="px-1.5 py-0.5 rounded text-[9.5px] font-bold tracking-wider uppercase bg-cyan-400/15 text-amber-200 border border-cyan-300/30 hover:bg-cyan-400/25 transition"
-                  title="Switch Hindi / English voice"
-                >
-                  {lang === "hi-IN" ? "HI" : "EN"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTtsEnabled((v) => !v)}
-                  title={ttsEnabled ? "Mute voice reply" : "Unmute voice reply"}
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-200/85 hover:text-white hover:bg-cyan-400/15 transition"
-                >
-                  {ttsEnabled ? (
-                    <Volume2 className="w-3.5 h-3.5" />
-                  ) : (
-                    <VolumeX className="w-3.5 h-3.5" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("voice")}
-                  title="Back to compact voice bar"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-200/85 hover:text-white hover:bg-cyan-400/15 transition"
-                >
-                  <Minus className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCloseWithImplosion}
-                  title="Close assistant"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-200/85 hover:text-rose-300 hover:bg-rose-500/15 transition"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+      {/* DEDICATED SCREEN-BLEND LAYER FOR 3D CINEMA ORB, SMOKY BOMB MUSHROOM & REFORM BEAM CLIP */}
+      {!showChatHud && (
+        <div className="odop-cinema-orb-blend fixed bottom-[48px] right-2 sm:bottom-[58px] sm:right-4 z-[51] pointer-events-auto select-none">
+          {/* Continuous Volumetric Upward God-Ray Light Beams above Orb (00:00 Idle & 00:03 Voice Bar) */}
+          {beamMode !== "off" && (
+            <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 -top-[82px] sm:-top-[96px] z-0">
+              <HoloBeamRaysCanvas mode={beamMode} isMobile={isMobile} />
             </div>
+          )}
 
-            {/* Messages */}
-            <div
-              ref={chatScrollRef}
-              className="relative z-10 px-4 pt-3 pb-2 max-h-[175px] overflow-y-auto space-y-2 text-[12.5px] leading-relaxed select-text"
-            >
-              {messages.map((m) => (
-                <div
-                  key={m.id}
-                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-                >
-                  <div
-                    className={
-                      m.role === "user"
-                        ? "max-w-[85%] px-3 py-2 rounded-2xl rounded-br-sm bg-cyan-500/22 border border-cyan-300/45 text-sky-50"
-                        : "max-w-[94%] px-3.5 py-2.5 rounded-2xl bg-slate-900/55 border border-cyan-300/30 text-sky-50 shadow-[inset_0_1px_0_rgba(165,243,252,0.18)]"
-                    }
-                  >
-                    {m.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Live Full-Width Glowing Waveform inside Chat HUD */}
-            <div className="relative z-10 px-4 py-1 flex items-center justify-center">
-              <HoloWaveformCanvas voiceState={voiceState} width={isMobile ? 268 : 326} height={36} />
-            </div>
-
-            {/* Quick Action Pills */}
-            <div className="relative z-10 px-4 pb-2.5 pt-1 flex flex-wrap gap-1.5">
-              {QUICK_PROMPTS.map((chip) => {
-                const ChipIcon = chip.icon;
-                return (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => handleUserQuery(chip.query, { fromVoice: false })}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-sky-50 bg-slate-900/55 hover:bg-cyan-400/20 border border-cyan-300/35 hover:border-amber-300/60 transition"
-                  >
-                    <ChipIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    <span>{chip.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Input Bar */}
-            <form
-              onSubmit={handleFormSubmit}
-              className="relative z-10 px-4 pb-3.5 pt-1 flex items-center gap-2"
-            >
-              <button
-                type="button"
-                onClick={handleToggleMic}
-                title={liveSessionActiveRef.current ? "Pause mic" : "Start voice"}
-                className="odop-hud-mic-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition"
-              >
-                {liveSessionActiveRef.current ? (
-                  <Mic className="w-4 h-4 text-white" />
-                ) : (
-                  <MicOff className="w-4 h-4 text-sky-300/70" />
-                )}
-              </button>
-
-              <input
-                type="text"
-                value={draftInput}
-                onChange={(e) => setDraftInput(e.target.value)}
-                placeholder="Ask anything... / Type message..."
-                className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-slate-950/65 border border-cyan-300/35 focus:border-cyan-300/80 focus:outline-none text-[12px] text-white placeholder:text-sky-200/55"
-              />
-
-              <button
-                type="submit"
-                disabled={!draftInput.trim()}
-                title="Send"
-                className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.5)] hover:brightness-110 disabled:opacity-40 transition shrink-0"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* 2. COMPACT CHAMFERED VOICE-ONLY HOLOGRAPHIC BAR (Reference 00:03) */}
-        {mode === "voice" && (
-          <div
-            className={`pointer-events-auto odop-hud-chamfer w-[274px] sm:w-[300px] max-w-[calc(100vw-1.25rem)] px-3.5 py-2.5 flex flex-col gap-1.5 ${
-              voiceState === "speaking" ? "odop-hud-speaking" : ""
-            } ${isClosing ? "odop-holo-implode" : "odop-holo-pop"}`}
-          >
-            <SciFiChamferBorder speaking={voiceState === "speaking"} />
-
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              {/* Glowing Dual-Rim Mic Circle */}
-              <button
-                type="button"
-                onClick={handleToggleMic}
-                title={liveSessionActiveRef.current ? "Pause mic" : "Start listening"}
-                className={`odop-hud-mic-btn relative w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition ${
-                  voiceState === "listening" ? "odop-mic-live" : ""
-                }`}
-              >
-                {liveSessionActiveRef.current ? (
-                  <Mic className="w-4 h-4 text-white" />
-                ) : (
-                  <MicOff className="w-4 h-4 text-sky-300/70" />
-                )}
-              </button>
-
-              {/* Exact 60fps Cyan -> Gold -> Mint-Cyan Canvas Waveform */}
-              <HoloWaveformCanvas voiceState={voiceState} width={isMobile ? 136 : 156} height={32} />
-
-              {/* 3-Dot Button (⋮) right next to waves → Opens Full Chat Box */}
-              <button
-                type="button"
-                onClick={handleOpenChatFromDots}
-                title="Open chat box"
-                aria-label="Open chat box"
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition border bg-cyan-400/12 text-cyan-100 border-cyan-300/45 hover:bg-cyan-400/25 hover:text-white"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-
-              {/* Close / Stop (✕) with Holographic Implosion */}
-              <button
-                type="button"
-                onClick={handleCloseWithImplosion}
-                title="Stop voice assistant"
-                aria-label="Stop voice assistant"
-                className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 bg-white/5 text-sky-200/85 border border-cyan-300/25 hover:bg-rose-500/20 hover:text-rose-200 hover:border-rose-400/45 transition"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Live Subtitle + HI/EN Switch */}
-            <div className="relative z-10 flex items-center justify-between gap-2 pt-0.5 border-t border-cyan-300/15">
-              <p className="text-[11px] text-sky-100/90 truncate min-w-0 flex-1">
-                {liveCaption ||
-                  (speechSupported
-                    ? "Sun raha hoon... boliye"
-                    : "Tap ⋮ to open chat")}
-              </p>
-              <button
-                type="button"
-                onClick={() => setLang((prev) => (prev === "hi-IN" ? "en-IN" : "hi-IN"))}
-                className="px-1.5 py-0.5 rounded text-[9.5px] font-bold tracking-wider uppercase bg-cyan-400/15 text-amber-200 border border-cyan-300/30 hover:bg-cyan-400/25 transition shrink-0"
-                title="Switch Hindi / English voice"
-              >
-                {lang === "hi-IN" ? "HI" : "EN"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Holographic Upward Light-Projection Cone connecting Orb -> Floating HUD (Reference 00:03) */}
-        {isActive && !isClosing && (
-          <div className="odop-holo-projector-cone mr-8 sm:mr-11 -my-3 pointer-events-none" aria-hidden="true" />
-        )}
-
-        {/* 3. REAL 3D WEBGL THREE.JS HOLOGRAPHIC ORB + CURVED GLASS LABEL */}
-        <div className="pointer-events-auto flex flex-col items-center">
           <button
             type="button"
             onClick={handleOrbClick}
             aria-label={isActive ? "Stop ODOP AI Voice Assistant" : "Start ODOP AI Voice Assistant"}
-            className="relative cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-105"
+            className="relative z-10 cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-105"
           >
-            <ThreeHoloOrb
+            <CinemaOrbStage
               voiceState={voiceState}
               isActive={isActive}
+              isBombing={isBombing}
+              isReforming={isReforming}
               isMobile={isMobile}
-              squishTrigger={squishCount}
+              bombKey={bombKey}
+              reformKey={reformKey}
+              orbAnchorRef={orbAnchorRef}
             />
           </button>
-
-          {/* Exact Curved Glass Caption Badge beneath 3D Orb */}
-          <button
-            type="button"
-            onClick={handleOrbClick}
-            className="odop-orb-label -mt-3 px-3 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold tracking-wide transition hover:brightness-115"
-          >
-            {voiceState === "listening"
-              ? "ODOP AI • Listening..."
-              : voiceState === "speaking"
-                ? "ODOP AI • Speaking..."
-                : "ODOP AI - Ask Anything"}
-          </button>
         </div>
+      )}
+
+      {/* NORMAL-BLEND LAYER FOR FLOATING WAVES, VOICE BAR, CHAT HUD & CURVED GLASS BADGE */}
+      <div
+        className={`fixed bottom-[28px] right-2 sm:bottom-[36px] sm:right-4 z-[52] flex flex-col items-end gap-1.5 pointer-events-none select-none ${
+          !showChatHud ? "min-h-[168px] sm:min-h-[198px] justify-end" : ""
+        }`}
+        aria-live="polite"
+      >
+        {/* STAGE 2B: Free-Floating Audio Waves in Mid-Air during Smoky Bomb Explosion (Reference 2.00s - 2.50s) */}
+        {stage === "bomb_waves" && showFloatingWaves && (
+          <div className="odop-floating-waves-pop mr-6 sm:mr-8 mb-1 pointer-events-none">
+            <HoloWaveformCanvas
+              voiceState="listening"
+              analyserRef={analyserRef}
+              width={isMobile ? 168 : 204}
+              height={38}
+            />
+          </div>
+        )}
+
+        {/* STAGE 4: FULL CHAMFERED CHAT HUD with TOP-DOCKED 3D ORB (Reference 4.75s - 7.80s) */}
+        {showChatHud && (
+          <div
+            className={`pointer-events-auto ${
+              stage === "closing" ? "odop-hud-3d-fold" : "odop-hud-morph-up"
+            }`}
+          >
+            <div className="odop-hud-3d-tilt odop-hud-glow-shell relative pt-7">
+              <div
+                className="odop-top-docked-orb pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full overflow-hidden flex items-center justify-center"
+                aria-hidden="true"
+              >
+                <video
+                  src="/videos/odop-orb-idle.mp4"
+                  poster="/images/odop-orb-poster.png"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="odop-cinema-orb-video w-[88px] h-[88px] max-w-none object-cover"
+                />
+              </div>
+
+              <div className="odop-hud-chamfer w-[316px] sm:w-[380px] max-w-[calc(100vw-1.25rem)] flex flex-col overflow-hidden">
+                <SciFiChamferBorder speaking={voiceState === "speaking"} />
+
+                {/* Header */}
+                <div className="relative z-10 px-4 py-2.5 flex items-center justify-between gap-2 border-b border-cyan-300/20">
+                  <span className="text-[12px] font-extrabold tracking-[0.11em] text-amber-200 uppercase drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]">
+                    ODOP AI SAHAYAK
+                  </span>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setLang((prev) => (prev === "hi-IN" ? "en-IN" : "hi-IN"))}
+                      className="px-1.5 py-0.5 rounded text-[9.5px] font-bold tracking-wider uppercase bg-cyan-400/15 text-amber-200 border border-cyan-300/30 hover:bg-cyan-400/25 transition"
+                      title="Switch Hindi / English voice"
+                    >
+                      {lang === "hi-IN" ? "HI" : "EN"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTtsEnabled((v) => !v)}
+                      title={ttsEnabled ? "Mute voice & SFX" : "Unmute voice & SFX"}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-200/85 hover:text-white hover:bg-cyan-400/15 transition"
+                    >
+                      {ttsEnabled ? (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <VolumeX className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStage("voice")}
+                      title="Back to compact voice bar"
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-cyan-200/85 hover:text-white hover:bg-cyan-400/15 transition"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCloseWithImplosion}
+                      title="Close assistant"
+                      className={`w-7 h-7 rounded-full flex items-center justify-center text-cyan-200/90 hover:text-amber-200 transition ${
+                        closeGoldFlare ? "odop-x-gold-flare" : "hover:bg-amber-400/20"
+                      }`}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Messages with Typewriter Effect on AI Replies */}
+                <div
+                  ref={chatScrollRef}
+                  className="relative z-10 px-4 pt-3 pb-2 max-h-[175px] overflow-y-auto space-y-2 text-[12.5px] leading-relaxed select-text"
+                >
+                  {messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                    >
+                      <div
+                        className={
+                          m.role === "user"
+                            ? "max-w-[85%] px-3 py-2 rounded-2xl rounded-br-sm bg-cyan-500/22 border border-cyan-300/45 text-sky-50"
+                            : "max-w-[94%] px-3.5 py-2.5 rounded-2xl bg-slate-900/65 border border-cyan-300/30 text-sky-50 shadow-[inset_0_1px_0_rgba(165,243,252,0.18)]"
+                        }
+                      >
+                        {m.role === "assistant" ? <TypewriterText text={m.text} /> : m.text}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Full-Width Mic-Reactive Glowing Dotted Waveform */}
+                <div className="relative z-10 px-4 py-1 flex items-center justify-center">
+                  <HoloWaveformCanvas
+                    voiceState={voiceState}
+                    analyserRef={analyserRef}
+                    width={isMobile ? 268 : 326}
+                    height={38}
+                  />
+                </div>
+
+                {/* Quick Action Pills */}
+                <div className="relative z-10 px-4 pb-2.5 pt-1 flex flex-wrap gap-1.5">
+                  {QUICK_PROMPTS.map((chip) => {
+                    const ChipIcon = chip.icon;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => handleUserQuery(chip.query, { fromVoice: false })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-sky-50 bg-slate-900/65 hover:bg-cyan-400/20 border border-cyan-300/35 hover:border-amber-300/60 transition"
+                      >
+                        <ChipIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        <span>{chip.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Input Bar */}
+                <form
+                  onSubmit={handleFormSubmit}
+                  className="relative z-10 px-4 pb-3.5 pt-1 flex items-center gap-2"
+                >
+                  <button
+                    type="button"
+                    onClick={handleToggleMic}
+                    title={liveSessionActiveRef.current ? "Pause mic" : "Start voice"}
+                    className="odop-hud-mic-btn odop-mic-gold-rim w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition"
+                  >
+                    {liveSessionActiveRef.current ? (
+                      <Mic className="w-4 h-4 text-white" />
+                    ) : (
+                      <MicOff className="w-4 h-4 text-sky-300/70" />
+                    )}
+                  </button>
+
+                  <input
+                    type="text"
+                    value={draftInput}
+                    onChange={(e) => setDraftInput(e.target.value)}
+                    placeholder="Ask anything... / Type message..."
+                    className="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-slate-950/75 border border-cyan-300/35 focus:border-cyan-300/80 focus:outline-none text-[12px] text-white placeholder:text-sky-200/55"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={!draftInput.trim()}
+                    title="Send"
+                    className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-sky-500 text-slate-950 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.5)] hover:brightness-110 disabled:opacity-40 transition shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* STAGE 3: COMPACT CHAMFERED VOICE-ONLY BAR (Exact match to 3.20s) */}
+        {showVoiceBar && (
+          <div className="pointer-events-auto flex flex-col items-end gap-1 mr-4 sm:mr-6 mb-5">
+            <div className={`odop-hud-glow-shell ${stage === "closing" ? "odop-hud-3d-fold" : "odop-bar-expand-x"}`}>
+              <div
+                className={`relative odop-hud-chamfer w-[290px] sm:w-[344px] max-w-[calc(100vw-1.25rem)] px-4 py-3 flex items-center justify-between gap-2.5 ${
+                  voiceState === "speaking" ? "odop-hud-speaking" : ""
+                }`}
+              >
+                <SciFiChamferBorder speaking={voiceState === "speaking"} />
+
+                <button
+                  type="button"
+                  onClick={handleCloseWithImplosion}
+                  title="Stop voice assistant"
+                  aria-label="Stop voice assistant"
+                  className={`absolute top-1.5 right-2.5 z-30 w-5 h-5 rounded-full flex items-center justify-center transition ${
+                    closeGoldFlare
+                      ? "odop-x-gold-flare text-amber-200"
+                      : "text-cyan-100/85 hover:text-amber-200 hover:bg-amber-400/20"
+                  }`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleToggleMic}
+                  title={liveSessionActiveRef.current ? "Pause mic" : "Start listening"}
+                  className={`odop-hud-mic-btn relative z-10 w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition ${
+                    voiceState === "listening" ? "odop-mic-live" : ""
+                  }`}
+                >
+                  {liveSessionActiveRef.current ? (
+                    <Mic className="w-4 h-4 text-white" />
+                  ) : (
+                    <MicOff className="w-4 h-4 text-sky-300/70" />
+                  )}
+                </button>
+
+                <div className="relative z-10 flex-1 flex items-center justify-center min-w-0">
+                  <HoloWaveformCanvas
+                    voiceState={voiceState}
+                    analyserRef={analyserRef}
+                    width={isMobile ? 168 : 210}
+                    height={38}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleOpenChatFromDots}
+                  title="Open chat box"
+                  aria-label="Open chat box"
+                  className="relative z-10 mt-2 w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition border bg-slate-900/65 text-cyan-200/90 border-cyan-300/45 hover:bg-cyan-400/25 hover:text-white shadow-[inset_0_0_8px_rgba(56,232,255,0.22)]"
+                >
+                  <MoreVertical className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {liveCaption && (
+              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-cyan-300/25 backdrop-blur-md max-w-[290px] sm:max-w-[330px]">
+                <p className="text-[10.5px] text-sky-100/90 truncate">{liveCaption}</p>
+                <button
+                  type="button"
+                  onClick={() => setLang((prev) => (prev === "hi-IN" ? "en-IN" : "hi-IN"))}
+                  className="px-1.5 py-0 rounded text-[9px] font-bold tracking-wider uppercase bg-cyan-400/15 text-amber-200 border border-cyan-300/30 hover:bg-cyan-400/25 transition shrink-0"
+                  title="Switch Hindi / English voice"
+                >
+                  {lang === "hi-IN" ? "HI" : "EN"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Spacer aligned with dedicated screen-blended 3D Orb + Curved Glass Badge below */}
+        {!showChatHud && (
+          <div className="flex flex-col items-center pointer-events-none">
+            <div className="w-[142px] h-[134px] sm:w-[176px] sm:h-[164px] pointer-events-none" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={handleOrbClick}
+              className={`pointer-events-auto odop-orb-label -mt-2 px-3 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-semibold tracking-wide transition-opacity duration-200 hover:brightness-115 ${
+                isBombing || stage === "closing" || isReforming
+                  ? "opacity-0 pointer-events-none"
+                  : "opacity-100"
+              }`}
+            >
+              {voiceState === "listening"
+                ? "ODOP AI • Listening..."
+                : voiceState === "speaking"
+                  ? "ODOP AI • Speaking..."
+                  : "ODOP AI - Ask Anything"}
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

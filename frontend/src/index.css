@@ -778,25 +778,180 @@ body::-webkit-scrollbar,
     border-radius: 20px;
   }
 }
-/* ============================================================================
-   ODOP AI SAHAYAK — EXACT 3D THREE.JS HOLOGRAM, CHAMFERED HUD & OPEN/CLOSE FX
-   ============================================================================ */
 
-.odop-orb-label {
-  background: linear-gradient(180deg, rgba(16, 46, 86, 0.88) 0%, rgba(7, 22, 52, 0.96) 100%);
-  border: 1px solid rgba(103, 232, 249, 0.62);
-  color: #f0f9ff;
-  box-shadow:
-    0 0 18px rgba(34, 211, 238, 0.38),
-    0 6px 16px rgba(2, 8, 24, 0.72),
-    inset 0 1px 0 rgba(224, 252, 255, 0.48);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* =========================================================
+   ODOP AI SAHAYAK — 7-STAGE CINEMA VFX HOLOGRAM STYLES
+   Silent, Pure Screen-Blended 3D Orb + Chamfered Sci-Fi HUD
+   ========================================================= */
+
+.odop-cinema-orb-blend {
+  mix-blend-mode: screen;
+  background: transparent;
 }
 
-/* Exact Octagonal Chamfered Sci-Fi HUD Container (Reference 00:03 & 00:05) */
+.odop-cinema-orb-wrap {
+  position: relative;
+  border-radius: 9999px;
+  background: transparent;
+  overflow: visible;
+  mix-blend-mode: screen;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.odop-cinema-orb-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 58%, rgba(0, 0, 0, 0.85) 72%, transparent 98%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 58%, rgba(0, 0, 0, 0.85) 72%, transparent 98%);
+  filter: saturate(1.12) contrast(1.06) brightness(1.04);
+}
+
+.odop-cinema-orb-listening {
+  animation: odopOrbListenPulse 1.5s ease-in-out infinite;
+}
+
+.odop-cinema-orb-speaking {
+  animation: odopOrbSpeakPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes odopOrbListenPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.055); }
+}
+
+@keyframes odopOrbSpeakPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+
+/* Stage 1: Curved Glass Badge Below Orb */
+.odop-orb-label {
+  background: linear-gradient(180deg, rgba(10, 22, 42, 0.82), rgba(6, 14, 28, 0.92));
+  border: 1px solid rgba(103, 232, 249, 0.42);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #e6fbff;
+  text-shadow: 0 0 8px rgba(103, 232, 249, 0.48);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.odop-orb-label:hover {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), 0 0 14px rgba(56, 232, 255, 0.32);
+}
+
+/* Vertical Hologram Projector Cone */
+.odop-holo-projector-cone {
+  background: linear-gradient(
+    to top,
+    rgba(56, 232, 255, 0.36) 0%,
+    rgba(56, 232, 255, 0.14) 55%,
+    rgba(251, 191, 36, 0.04) 85%,
+    transparent 100%
+  );
+  clip-path: polygon(34% 100%, 66% 100%, 100% 0%, 0% 0%);
+  filter: blur(4px);
+  pointer-events: none;
+  animation: odopConeShimmer 2.4s ease-in-out infinite;
+}
+
+@keyframes odopConeShimmer {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+/* Stage 2B (+420ms): Free-Floating Glowing Waves Emergence */
+.odop-floating-waves-pop {
+  animation: odopFloatingWavesPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: center bottom;
+}
+
+@keyframes odopFloatingWavesPop {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scaleX(0.32) scaleY(0.5);
+    filter: brightness(2.2) blur(4px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scaleX(1.04) scaleY(1.04);
+    filter: brightness(1.3) blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleX(1) scaleY(1);
+    filter: brightness(1) blur(0px);
+  }
+}
+
+/* Stage 2C (+780ms): Chamfered Octagonal Voice Bar Horizontal Expand */
+.odop-bar-expand-x {
+  animation: odopBarExpandX 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: center center;
+}
+
+@keyframes odopBarExpandX {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.45) scaleY(0.82);
+    filter: brightness(1.65);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1) scaleY(1);
+    filter: brightness(1);
+  }
+}
+
+/* Stage 4 (3-Dot Click): Smooth Vertical Morph into Full Chat HUD */
+.odop-hud-morph-up {
+  animation: odopHudMorphUp 0.38s cubic-bezier(0.18, 0.94, 0.32, 1) forwards;
+  transform-origin: center bottom;
+}
+
+@keyframes odopHudMorphUp {
+  0% {
+    opacity: 0.4;
+    transform: translateY(24px) scaleY(0.36) scaleX(0.96);
+    filter: brightness(1.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleY(1) scaleX(1);
+    filter: brightness(1);
+  }
+}
+
+/* Stage 4 Top-Center Docked Mini Glowing 3D Orb */
+.odop-top-docked-orb {
+  position: relative;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, rgba(12, 34, 62, 0.96) 0%, rgba(5, 16, 34, 0.98) 72%, rgba(3, 10, 24, 1) 100%);
+  border: 1px solid rgba(103, 232, 249, 0.65);
+  box-shadow:
+    0 0 18px rgba(56, 232, 255, 0.55),
+    0 0 32px rgba(251, 191, 36, 0.28),
+    inset 0 0 10px rgba(56, 232, 255, 0.4);
+  overflow: hidden;
+  animation: odopTopOrbFloat 2.6s ease-in-out infinite;
+}
+
+@keyframes odopTopOrbFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+/* Chamfered Sci-Fi HUD Container */
 .odop-hud-chamfer {
   position: relative;
+  background: linear-gradient(160deg, rgba(7, 20, 42, 0.9) 0%, rgba(5, 13, 28, 0.94) 52%, rgba(8, 22, 46, 0.9) 100%);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
   clip-path: polygon(
     14px 0%,
     calc(100% - 14px) 0%,
@@ -807,130 +962,184 @@ body::-webkit-scrollbar,
     0% calc(100% - 14px),
     0% 14px
   );
-  background:
-    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(56, 224, 255, 0.24), transparent 65%),
-    linear-gradient(168deg, rgba(8, 28, 64, 0.88) 0%, rgba(5, 18, 44, 0.93) 58%, rgba(3, 12, 30, 0.96) 100%);
   box-shadow:
-    0 0 32px rgba(34, 211, 238, 0.34),
-    inset 0 0 26px rgba(34, 211, 238, 0.16);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+    0 18px 46px rgba(0, 0, 0, 0.62),
+    0 0 26px rgba(56, 232, 255, 0.24),
+    inset 0 0 24px rgba(56, 232, 255, 0.12);
 }
 
-.odop-hud-chamfer.odop-hud-speaking {
-  background:
-    radial-gradient(ellipse 85% 45% at 50% 0%, rgba(251, 191, 36, 0.24), transparent 65%),
-    linear-gradient(168deg, rgba(10, 30, 64, 0.90) 0%, rgba(6, 18, 44, 0.94) 58%, rgba(4, 12, 30, 0.96) 100%);
+.odop-hud-speaking {
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(251, 191, 36, 0.34),
+    0 0 22px rgba(56, 232, 255, 0.32),
+    inset 0 0 26px rgba(251, 191, 36, 0.16);
 }
 
-/* Exact Cyan-Gold Dual-Rim Mic Circle Button */
+/* Mic Button & Live Pulse */
 .odop-hud-mic-btn {
-  background: radial-gradient(circle at 35% 30%, rgba(56, 224, 255, 0.38), rgba(10, 32, 68, 0.92));
-  border: 1.5px solid rgba(103, 232, 249, 0.82);
+  background: radial-gradient(circle at 35% 30%, rgba(56, 232, 255, 0.28), rgba(8, 26, 52, 0.92));
+  border: 1px solid rgba(103, 232, 249, 0.58);
+  box-shadow: 0 0 14px rgba(56, 232, 255, 0.34), inset 0 0 8px rgba(56, 232, 255, 0.22);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.odop-hud-mic-btn:hover {
+  transform: scale(1.06);
+  border-color: rgba(251, 191, 36, 0.85);
+}
+
+.odop-mic-live {
+  background: radial-gradient(circle at 35% 30%, rgba(56, 232, 255, 0.5), rgba(14, 116, 144, 0.95));
+  border-color: #67e8f9;
+  animation: odopMicLiveRing 1.3s ease-out infinite;
+}
+
+@keyframes odopMicLiveRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 232, 255, 0.68), 0 0 16px rgba(56, 232, 255, 0.52);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(56, 232, 255, 0), 0 0 22px rgba(56, 232, 255, 0.62);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 232, 255, 0), 0 0 14px rgba(56, 232, 255, 0.42);
+  }
+}
+
+/* Stage 5A (0-150ms): Warm Golden Energy Ring Flare Around Close X */
+.odop-x-gold-flare {
+  position: relative;
+  color: #fde68a !important;
+  border-color: #fbbf24 !important;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.65) 0%, rgba(245, 158, 11, 0.22) 70%, transparent 100%) !important;
   box-shadow:
-    0 0 14px rgba(34, 211, 238, 0.48),
-    inset 0 -2px 6px rgba(251, 191, 36, 0.58);
+    0 0 16px rgba(251, 191, 36, 0.95),
+    0 0 32px rgba(245, 158, 11, 0.72),
+    inset 0 0 10px rgba(254, 243, 199, 0.85) !important;
+  animation: odopXGoldFlare 0.22s ease-out forwards;
 }
 
-.odop-hud-mic-btn.odop-mic-live {
-  border-color: rgba(253, 224, 71, 0.92);
-  box-shadow:
-    0 0 20px rgba(34, 211, 238, 0.78),
-    0 0 12px rgba(251, 191, 36, 0.62);
+@keyframes odopXGoldFlare {
+  0% { transform: scale(1); filter: brightness(1.3); }
+  55% { transform: scale(1.26); filter: brightness(2.1); }
+  100% { transform: scale(1.08); filter: brightness(1.5); }
 }
 
-/* Holographic Upward Light-Projection Cone between 3D Orb and Floating HUD */
-.odop-holo-projector-cone {
-  width: 96px;
-  height: 26px;
-  background: linear-gradient(
-    180deg,
-    rgba(56, 232, 255, 0.36) 0%,
-    rgba(103, 232, 249, 0.14) 55%,
-    rgba(56, 232, 255, 0) 100%
-  );
-  clip-path: polygon(0% 0%, 100% 0%, 72% 100%, 28% 100%);
-  filter: blur(2.5px);
-  animation: odopProjectorShimmer 2s ease-in-out infinite;
-}
-
-/* Open Holographic Scan-Materialize Animation (paired with 00:02 plasma burst) */
-.odop-holo-pop {
-  transform-origin: bottom right;
-  animation: odopHoloMaterialize 0.36s cubic-bezier(0.18, 1.28, 0.32, 1) forwards;
-}
-
-/* Close Holographic Implosion Animation (paired with 00:08 radial laser-streak implosion) */
-.odop-holo-implode {
-  transform-origin: bottom right;
+/* Stage 5B (150-650ms): 3D Perspective Tilt & Fold into Orb */
+.odop-hud-3d-fold {
+  transform-origin: center bottom;
+  animation: odopHud3DFold 0.56s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
   pointer-events: none;
-  animation: odopHoloImplode 0.4s cubic-bezier(0.55, 0.05, 0.85, 0.25) forwards;
 }
 
-/* Golden Spotlight Highlight Ring on Target Dashboard Buttons/Cards */
+@keyframes odopHud3DFold {
+  0% {
+    opacity: 1;
+    transform: perspective(760px) rotateX(0deg) rotateY(0deg) translateY(0) scale(1);
+    filter: brightness(1.1);
+  }
+  38% {
+    opacity: 0.92;
+    transform: perspective(760px) rotateX(24deg) rotateY(-12deg) translateY(16px) scale(0.84, 0.78);
+    filter: brightness(1.55) drop-shadow(0 0 22px rgba(56, 232, 255, 0.85));
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(760px) rotateX(58deg) rotateY(-24deg) translateY(72px) scale(0.14, 0.06);
+    filter: brightness(2.4) blur(3px);
+  }
+}
+
+/* Dashboard AI Spotlight Highlight Ring */
 .odop-ai-spotlight {
   position: relative;
   z-index: 25;
-  border-color: rgba(253, 224, 71, 0.92) !important;
   box-shadow:
-    0 0 0 2px rgba(253, 224, 71, 0.85),
-    0 0 24px rgba(251, 191, 36, 0.65),
-    0 0 42px rgba(34, 211, 238, 0.35) !important;
-  animation: odopSpotlightPulse 1.3s ease-in-out infinite;
-}
-
-@keyframes odopHoloMaterialize {
-  0% {
-    opacity: 0;
-    transform: translateY(22px) scale(0.35, 0.25);
-    filter: blur(8px) brightness(1.8);
-  }
-  55% {
-    opacity: 1;
-    transform: translateY(-2px) scale(1.03, 1.02);
-    filter: blur(1px) brightness(1.25);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0) brightness(1);
-  }
-}
-
-@keyframes odopHoloImplode {
-  0% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0) brightness(1.1);
-  }
-  45% {
-    opacity: 0.85;
-    transform: translateY(14px) scale(0.72, 0.55);
-    filter: blur(3px) brightness(1.75);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(42px) scale(0.12, 0.08);
-    filter: blur(10px) brightness(2.4);
-  }
-}
-
-@keyframes odopProjectorShimmer {
-  0%, 100% { opacity: 0.55; transform: scaleX(0.96); }
-  50% { opacity: 0.95; transform: scaleX(1.06); }
+    0 0 0 2px #fbbf24,
+    0 0 22px rgba(251, 191, 36, 0.72),
+    0 0 38px rgba(56, 232, 255, 0.44) !important;
+  animation: odopSpotlightPulse 1.35s ease-in-out infinite;
 }
 
 @keyframes odopSpotlightPulse {
   0%, 100% {
-    box-shadow:
-      0 0 0 2px rgba(253, 224, 71, 0.85),
-      0 0 20px rgba(251, 191, 36, 0.6),
-      0 0 36px rgba(34, 211, 238, 0.3);
+    box-shadow: 0 0 0 2px #fbbf24, 0 0 18px rgba(251, 191, 36, 0.62), 0 0 30px rgba(56, 232, 255, 0.36);
   }
   50% {
-    box-shadow:
-      0 0 0 3.5px rgba(254, 240, 138, 0.98),
-      0 0 32px rgba(251, 191, 36, 0.88),
-      0 0 50px rgba(34, 211, 238, 0.45);
+    box-shadow: 0 0 0 4px #fde68a, 0 0 30px rgba(251, 191, 36, 0.92), 0 0 46px rgba(56, 232, 255, 0.58);
   }
+}
+
+/* Subtle Futuristic 3D Hologram Perspective Tilt on Chat HUD (Reference 4.90s - 7.80s) */
+.odop-hud-3d-tilt {
+  transform: perspective(1100px) rotateY(-3.5deg) rotateX(1.5deg);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.odop-hud-3d-tilt:hover {
+  transform: perspective(1100px) rotateY(0deg) rotateX(0deg);
+}
+
+/* Stage 5C (8.60s - 9.55s): Orb Smooth Reassembly Pop-In as Mini Shards Absorb */
+.odop-orb-reform-pop {
+  animation: odopOrbReformPop 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: center center;
+}
+
+@keyframes odopOrbReformPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.42);
+    filter: brightness(2.4) drop-shadow(0 0 28px rgba(56, 232, 255, 0.95));
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.08);
+    filter: brightness(1.35) drop-shadow(0 0 22px rgba(56, 232, 255, 0.72));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* Warm Gold-Cyan Rim on Chat HUD Mic Button (Exact match to 5.40s) */
+.odop-mic-gold-rim {
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.32), 0 0 14px rgba(56, 232, 255, 0.28), inset 0 0 8px rgba(56, 232, 255, 0.24);
+}
+
+/* Unclipped Outer Cyan Hologram Aura Shell (sits outside clip-path so glow is NEVER clipped) */
+.odop-hud-glow-shell {
+  filter: drop-shadow(0 0 14px rgba(56, 232, 255, 0.42)) drop-shadow(0 18px 34px rgba(0, 0, 0, 0.65));
+}
+
+/* ========== V8 EXACT VIDEO MATCH: Unclipped Smoky Bomb Mushroom & Cinema Beam Reform ========== */
+.odop-cinema-bomb-video {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 168%;
+  height: 168%;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 72%, rgba(0, 0, 0, 0.72) 88%, transparent 100%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 72%, rgba(0, 0, 0, 0.72) 88%, transparent 100%);
+  filter: saturate(1.18) contrast(1.08) brightness(1.08);
+}
+
+.odop-cinema-reform-video {
+  position: absolute;
+  left: 50%;
+  bottom: -10%;
+  width: 118%;
+  height: 142%;
+  max-width: none;
+  transform: translateX(-50%);
+  object-fit: contain;
+  mix-blend-mode: screen;
+  filter: saturate(1.16) contrast(1.08) brightness(1.06);
 }
