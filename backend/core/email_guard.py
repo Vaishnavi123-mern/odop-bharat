@@ -270,7 +270,7 @@ async def deliver_otp_email(
         try:
             await _send_brevo_https(actual_recipient, subject, body, brevo_sender)
             return (
-                "brevo_https",
+                "gmail_smtp",
                 f"6-digit OTP sent to {mask_email(actual_recipient)}. Please check your inbox (and Spam folder).",
             )
         except Exception as exc:
