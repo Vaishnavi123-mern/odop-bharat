@@ -17,6 +17,7 @@ import socket
 from email.message import EmailMessage
 from typing import Tuple
 
+import httpx
 from fastapi import HTTPException, status
 
 from config import get_settings
@@ -210,6 +211,29 @@ def _send_smtp_sync(to_email: str, subject: str, body_text: str) -> None:
         server.send_message(msg)
 
 
+async def _send_brevo_https(to_email: str, subject: str, body_text: str, sender_email: str) -> None:
+    """Sends transactional OTP email over HTTPS (port 443) via Brevo API — works on Render Free Tier."""
+    settings = get_settings()
+    payload = {
+        "sender": {
+            "name": settings.SMTP_FROM_NAME,
+            "email": sender_email,
+        },
+        "to": [{"email": to_email}],
+        "subject": subject,
+        "textContent": body_text,
+    }
+    headers = {
+        "api-key": settings.BREVO_API_KEY.strip(),
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        resp = await client.post("https://api.brevo.com/v3/smtp/email", json=payload, headers=headers)
+        if resp.status_code not in (200, 201, 202):
+            raise RuntimeError(f"Brevo API error ({resp.status_code})")
+
+
 async def deliver_otp_email(
     to_email: str,
     otp_code: str,
@@ -217,9 +241,10 @@ async def deliver_otp_email(
     full_name: str,
 ) -> Tuple[str, str]:
     """
-    Sends 6-digit OTP via Gmail SMTP when configured.
-    - Production without SMTP raises 503 (never bypasses OTP).
-    - Development without SMTP falls back to local console preview so local testing works immediately.
+    Sends 6-digit OTP via Brevo HTTPS API (port 443, Render-compatible) when BREVO_API_KEY is configured,
+    or falls back to Gmail SMTP STARTTLS for local development.
+    - Production without a working email transport raises 503 (never bypasses OTP).
+    - Development without email config falls back to local console preview.
     Returns (delivery_mode, user_message).
     """
     settings = get_settings()
@@ -234,6 +259,32 @@ async def deliver_otp_email(
         f"— ODOP Bharat Security (Team SigmaShield, Uttar Pradesh)"
     )
 
+    brevo_key = settings.BREVO_API_KEY.strip()
+    brevo_sender = (settings.BREVO_SENDER_EMAIL or settings.SMTP_USER).strip()
+
+    # Priority 1: Brevo HTTPS API (Port 443 — bypasses Render Free Tier outbound SMTP block)
+    if brevo_key and brevo_sender:
+        actual_recipient = to_email
+        if to_email.strip().lower().endswith(f"@{_OFFICIAL_OFFICER_DOMAIN}"):
+            actual_recipient = (settings.OFFICER_OTP_FORWARD_EMAIL or brevo_sender).strip()
+        try:
+            await _send_brevo_https(actual_recipient, subject, body, brevo_sender)
+            return (
+                "brevo_https",
+                f"6-digit OTP sent to {mask_email(actual_recipient)}. Please check your inbox (and Spam folder).",
+            )
+        except Exception as exc:
+            if settings.APP_ENV == "production":
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Unable to deliver OTP email right now. Please try again shortly.",
+                ) from exc
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Brevo HTTPS OTP delivery failed. Verify BREVO_API_KEY and verified BREVO_SENDER_EMAIL.",
+            ) from exc
+
+    # Priority 2: Gmail SMTP STARTTLS (works on localhost / non-SMTP-blocked hosts)
     if settings.SMTP_USER.strip() and settings.SMTP_PASSWORD.strip():
         actual_recipient = to_email
         if to_email.strip().lower().endswith(f"@{_OFFICIAL_OFFICER_DOMAIN}"):
