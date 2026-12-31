@@ -22,6 +22,7 @@ from routes import (
     kyc,
     passports,
     products,
+    seller_studio,
     spatial_subsidy,
     verifier,
 )
@@ -87,7 +88,7 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     if request.url.path.startswith("/api/"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
 
-    if request.url.path.startswith(("/api/auth", "/api/verifier", "/api/kyc", "/api/inquiries", "/api/orders")):
+    if request.url.path.startswith(("/api/auth", "/api/verifier", "/api/kyc", "/api/inquiries", "/api/orders", "/api/seller")):
         response.headers["Cache-Control"] = "no-store"
 
     if settings.APP_ENV in ("staging", "production"):
@@ -133,3 +134,4 @@ app.include_router(spatial_subsidy.router)
 app.include_router(ai_studio.router)
 app.include_router(inquiries.router)
 app.include_router(commerce.router)
+app.include_router(seller_studio.router)
