@@ -36,6 +36,7 @@ import { api } from "../api/client";
 import { formatInr, safeImageUrl, sanitizeTextInput } from "../utils/security";
 import EncryptedChatPanel from "./EncryptedChatPanel";
 import SubsidyAndAadhaarPanel from "./SubsidyAndAadhaarPanel";
+import OdopLiveVoiceOrb from "./OdopLiveVoiceOrb";
 
 const EMPTY_ARRAY = Object.freeze([]);
 const ALLOWED_LOCAL_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -279,6 +280,7 @@ export default function ArtisanStudioPanel({
   onLogout,
 }) {
   const [studioTab, setStudioTab] = useState(initialChatId ? "chat" : "dashboard");
+  const [aiSpotlightTarget, setAiSpotlightTarget] = useState(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
@@ -1087,7 +1089,7 @@ export default function ArtisanStudioPanel({
                   onClick={() => handleSelectNav(item.id)}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-[13px] font-semibold flex items-center justify-between gap-2 ${
                     isActive ? "odop-seller-nav-active" : "odop-seller-nav-item"
-                  }`}
+                  } ${aiSpotlightTarget === item.id ? "odop-ai-spotlight" : ""}`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
                     <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : "text-sky-200/85"}`} />
@@ -1376,9 +1378,9 @@ export default function ArtisanStudioPanel({
                 <button
                   type="button"
                   onClick={() => (kycState === "error" ? loadArtisanData() : handleSelectNav("subsidies"))}
-                  className={`rounded-2xl odop-seller-verified p-4 flex flex-col items-center justify-center text-center min-h-[214px] hover:brightness-110 transition focus:outline-none ${
+                  className={`w-[226px] max-w-full mx-auto rounded-2xl odop-seller-verified p-4 flex flex-col items-center justify-center text-center min-h-[206px] hover:brightness-110 transition focus:outline-none ${
                     kycState === "error" ? "!border-rose-400/60" : kycState === "pending" ? "!border-amber-400/55" : ""
-                  }`}
+                  } ${aiSpotlightTarget === "kyc" ? "odop-ai-spotlight" : ""}`}
                 >
                   <div className="w-28 h-28 sm:w-[116px] sm:h-[116px] flex items-center justify-center">
                     {kycState === "error" ? (
@@ -2146,6 +2148,18 @@ export default function ArtisanStudioPanel({
         src="/images/seller-bottom-right-tiranga.png"
         alt=""
         className="pointer-events-none select-none absolute bottom-0 right-0 w-[115px] sm:w-[170px] lg:w-[225px] h-auto z-30"
+      />
+
+      {/* Futuristic 3D Holographic Voice-First AI Assistant (Safe UI Context Only — Zero PII) */}
+      <OdopLiveVoiceOrb
+        sellerName={sellerName}
+        activeTab={studioTab}
+        kycState={kycState}
+        productCount={myProducts.length}
+        orderCount={combinedOrders.length}
+        pendingBulkCount={pendingBulkCount}
+        onHighlightTarget={setAiSpotlightTarget}
+        onNavigateTab={handleSelectNav}
       />
     </div>
   );

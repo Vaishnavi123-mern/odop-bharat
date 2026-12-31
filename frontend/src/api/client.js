@@ -26,6 +26,13 @@ export function setUnauthorizedHandler(fn) {
   onUnauthorizedCallback = fn;
 }
 
+function requireValidId(rawId, label) {
+  if (typeof rawId !== "string" || !rawId.trim()) {
+    throw new Error(`Invalid ${label}.`);
+  }
+  return encodeURIComponent(rawId.trim());
+}
+
 async function apiRequest(
   path,
   { method = "GET", body = null, auth = false, idempotent = false, sendDeviceId = false } = {}
@@ -171,6 +178,24 @@ export const api = Object.freeze({
       method: "POST",
       body: payload,
       auth: true,
+    }),
+
+  // Phase 2 Artisan Seller Studio V2 (Strict RBAC + Anti-IDOR + Audit Logged)
+  getSellerSummary: () => apiRequest("/api/seller/dashboard-summary", { auth: true }),
+  updateSellerProduct: (productId, payload) =>
+    apiRequest(`/api/seller/products/${requireValidId(productId, "product ID")}`, {
+      method: "PATCH",
+      body: payload,
+      auth: true,
+    }),
+  listSellerCertificates: () => apiRequest("/api/seller/certificates", { auth: true }),
+  listSellerOrders: () => apiRequest("/api/seller/orders", { auth: true }),
+  updateSellerOrderStatus: (orderId, payload) =>
+    apiRequest(`/api/seller/orders/${requireValidId(orderId, "order ID")}/status`, {
+      method: "PATCH",
+      body: payload,
+      auth: true,
+      idempotent: true,
     }),
 
   // Artisan Batches & District Officer Verifier Console
