@@ -813,7 +813,7 @@ export default function AuthModal({
         >
           <div className={`odop-flip-card ${isRegister ? "odop-flip-card-flipped" : ""}`}>
             <div
-              className={`odop-flip-face odop-customer-card px-8 pb-9 pt-10 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
+              className={`odop-flip-face odop-customer-card px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
                 isLogin ? "pointer-events-auto" : "pointer-events-none"
               }`}
               aria-hidden={!isLogin}
@@ -824,7 +824,7 @@ export default function AuthModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="absolute top-12 right-10 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
+                className="absolute top-9 right-7 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
               >
                 <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -916,7 +916,7 @@ export default function AuthModal({
             </div>
 
             <div
-              className={`odop-flip-face odop-flip-face-back odop-customer-card px-8 pb-9 pt-10 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
+              className={`odop-flip-face odop-flip-face-back odop-customer-card px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
                 isRegister ? "pointer-events-auto" : "pointer-events-none"
               }`}
               aria-hidden={!isRegister}
@@ -927,7 +927,7 @@ export default function AuthModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="absolute top-12 right-10 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
+                className="absolute top-9 right-7 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
               >
                 <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -1120,16 +1120,15 @@ export default function AuthModal({
         onClick={(e) => e.stopPropagation()}
         className={`odop-auth-modal-enter relative w-full max-w-[900px] max-h-[93dvh] rounded-[24px] overflow-hidden border bg-[#0c1628]/92 ${activeMeta.cardBorder}`}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute top-3.5 right-3.5 z-40 p-1.5 rounded-full bg-black/28 hover:bg-black/50 border border-white/15 text-slate-100 hover:text-white transition"
-        >
-          <X className="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
-
         <div className="relative w-full max-h-[93dvh] overflow-y-auto md:overflow-hidden odop-no-scrollbar">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3 right-3 md:top-3.5 md:right-3.5 z-40 p-1.5 rounded-full bg-black/35 hover:bg-black/55 border border-white/15 text-slate-100 hover:text-white transition"
+          >
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
           <div
             className="md:hidden relative px-5 pt-5 pb-4 text-white overflow-hidden"
             style={{

@@ -590,7 +590,7 @@ body::-webkit-scrollbar,
 
 /* Left Glowing Glass Sidebar + Palace Silhouette (No Duplicate Tricolor) */
 .odop-seller-sidebar {
-  position: relative;
+  /* Position controlled by Tailwind (fixed drawer on mobile, static on lg: desktop) */
   background-color: rgba(4, 17, 48, 0.86);
   background-image:
     url('/images/seller-sidebar-palace.png?v=4'),
@@ -1142,4 +1142,11 @@ body::-webkit-scrollbar,
   object-fit: contain;
   mix-blend-mode: screen;
   filter: saturate(1.16) contrast(1.08) brightness(1.06);
+}
+
+
+@media (min-width: 1024px) {
+  .odop-seller-sidebar {
+    position: relative;
+  }
 }
