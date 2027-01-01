@@ -636,8 +636,7 @@ export default function App() {
       {!backendOnline && (
         <div className="relative z-20 bg-amber-500/15 border-b border-amber-500/40 text-amber-200 text-xs py-1.5 px-4 flex flex-wrap items-center justify-center gap-3 shrink-0">
           <span>
-            Backend API not reachable at <code>{API_BASE_URL}</code> — make sure{" "}
-            <code>uvicorn main:app --reload</code> is running!
+            Connecting to ODOP Bharat cloud server (first wake-up may take 20–30 seconds). Tap Retry in a moment.
           </span>
           <button
             type="button"
