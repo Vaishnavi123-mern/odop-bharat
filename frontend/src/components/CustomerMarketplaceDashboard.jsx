@@ -313,6 +313,12 @@ export default function CustomerMarketplaceDashboard({
   const isMountedRef = useRef(true);
   const [isListening, setIsListening] = useState(false);
 
+  const notify = useCallback((text, tone = "cyan") => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ text, tone });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
   const handleVoiceSearch = useCallback(() => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
@@ -374,12 +380,6 @@ export default function CustomerMarketplaceDashboard({
     () => new Set(districts.filter((d) => d.low_export_focus).map((d) => d.district_id)),
     [districts]
   );
-
-  const notify = useCallback((text, tone = "cyan") => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ text, tone });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
-  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
