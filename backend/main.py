@@ -16,6 +16,9 @@ from routes import (
     auth,
     batches,
     commerce,
+    customer_cart,
+    customer_profile,
+    customer_reviews_tracking,
     device_appeals,
     health,
     inquiries,
@@ -88,7 +91,7 @@ async def security_and_size_middleware(request: Request, call_next) -> Response:
     if request.url.path.startswith("/api/"):
         response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
 
-    if request.url.path.startswith(("/api/auth", "/api/verifier", "/api/kyc", "/api/inquiries", "/api/orders", "/api/seller")):
+    if request.url.path.startswith(("/api/auth", "/api/verifier", "/api/kyc", "/api/inquiries", "/api/orders", "/api/seller", "/api/customer")):
         response.headers["Cache-Control"] = "no-store"
 
     if settings.APP_ENV in ("staging", "production"):
@@ -135,3 +138,6 @@ app.include_router(ai_studio.router)
 app.include_router(inquiries.router)
 app.include_router(commerce.router)
 app.include_router(seller_studio.router)
+app.include_router(customer_profile.router)
+app.include_router(customer_cart.router)
+app.include_router(customer_reviews_tracking.router)

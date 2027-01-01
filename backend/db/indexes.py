@@ -1,6 +1,7 @@
 from typing import Dict
 from pymongo import ASCENDING, DESCENDING
 from motor.motor_asyncio import AsyncIOMotorDatabase
+from db.customer_indexes import ensure_customer_indexes
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
@@ -147,4 +148,7 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
         [("status", ASCENDING), ("created_at", DESCENDING)], name="idx_appeal_status_recent"
     )
 
-    return {"collections_indexed": 19, "status": "ok"}
+    # 20-23. Customer extensions (user_addresses, user_carts, user_wishlists, product_reviews)
+    await ensure_customer_indexes(db)
+
+    return {"collections_indexed": 23, "status": "ok"}
