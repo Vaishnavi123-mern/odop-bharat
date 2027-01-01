@@ -157,7 +157,7 @@ export default function SellerPayoutAndSupportPanel({ mode = "ledger", onOpenGst
       if (upiVpa.trim()) payload.upi_vpa = sanitizeTextInput(upiVpa, 100);
       const res = await api.saveSellerPayoutProfile(payload);
       setAccountNumber("");
-      setMsg(`Bank/UPI Payout Profile encrypted (AES-256-GCM) & saved! Masked Acct: ${res.account_masked}`);
+      setMsg(`Bank/UPI Profile encrypted (AES-256-GCM) & saved (${res.account_masked}) — Pending District Officer Bank KYC approval.`);
       await loadData();
     } catch (error) {
       setErr(error.message || "Could not save payout profile.");

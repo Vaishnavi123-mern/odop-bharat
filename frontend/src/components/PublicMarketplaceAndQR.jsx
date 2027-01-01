@@ -161,27 +161,48 @@ export default function PublicMarketplaceAndQR({
           </div>
         )}
 
-        {qrResult && (
-          <div className="mt-4 p-4 rounded-xl bg-slate-900/90 border border-emerald-500/40 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
-                Trust Status: {String(qrResult.trust_status || qrResult.status || "VERIFIED").toUpperCase()}
-              </span>
-              <span className="text-xs font-mono text-slate-400">{qrResult.passport_id}</span>
+        {qrResult && (() => {
+          const rawStatus = String(qrResult.trust_status || qrResult.status || "").trim().toLowerCase();
+          const isAuthentic = Boolean(qrResult.is_authentic ?? qrResult.authentic) && rawStatus !== "revoked" && rawStatus !== "invalid";
+          const displayStatus = (rawStatus || (isAuthentic ? "verified" : "unverified / invalid")).toUpperCase();
+          const displayArtisan = qrResult.artisan_display_name || qrResult.artisan_name || (isAuthentic ? "Verified UP Artisan" : "Unverified / Unknown");
+          return (
+            <div
+              className={`mt-4 p-4 rounded-xl space-y-2 border ${
+                isAuthentic
+                  ? "bg-slate-900/90 border-emerald-500/40"
+                  : "bg-rose-950/40 border-rose-500/50"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className={`text-sm font-bold flex items-center gap-1.5 ${
+                    isAuthentic ? "text-emerald-300" : "text-rose-300"
+                  }`}
+                >
+                  {isAuthentic ? <CheckCircle2 className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+                  Trust Status: {displayStatus}
+                </span>
+                <span className="text-xs font-mono text-slate-400">{qrResult.passport_id || "UNKNOWN"}</span>
+              </div>
+              <div className="text-xs text-slate-300">
+                District: <strong>{qrResult.district_id || "N/A"}</strong> • Artisan:{" "}
+                <strong>{displayArtisan}</strong> • Authentic:{" "}
+                <strong className={isAuthentic ? "text-emerald-300" : "text-rose-300"}>
+                  {isAuthentic ? "Yes (Cryptographically Verified)" : "No (Counterfeit / Revoked / Invalid)"}
+                </strong>
+              </div>
+              {qrResult.product_title_en && (
+                <div className="text-xs text-amber-200">Product: {qrResult.product_title_en}</div>
+              )}
+              {!isAuthentic && (qrResult.revocation_reason || qrResult.message) && (
+                <div className="text-xs text-rose-200">
+                  Alert: {qrResult.revocation_reason || qrResult.message}
+                </div>
+              )}
             </div>
-            <div className="text-xs text-slate-300">
-              District: <strong>{qrResult.district_id || "N/A"}</strong> • Artisan:{" "}
-              <strong>{qrResult.artisan_display_name || qrResult.artisan_name || "Verified UP Artisan"}</strong> • Authentic:{" "}
-              <strong className={qrResult.is_authentic || qrResult.authentic ? "text-emerald-300" : "text-rose-300"}>
-                {String(Boolean(qrResult.is_authentic ?? qrResult.authentic))}
-              </strong>
-            </div>
-            {qrResult.product_title_en && (
-              <div className="text-xs text-amber-200">Product: {qrResult.product_title_en}</div>
-            )}
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Public Marketplace of ALL Verified Artisans (Flipkart/Amazon-Style Search + Sort) */}

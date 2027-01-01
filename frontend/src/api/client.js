@@ -324,6 +324,12 @@ export const api = Object.freeze({
     apiRequest("/api/officer/governance/summary", { auth: true }),
   listOfficerEscrowQueue: () =>
     apiRequest("/api/officer/escrow/queue", { auth: true }),
+  verifyArtisanPayoutProfile: (artisanId) =>
+    apiRequest(`/api/officer/artisans/${requireValidId(artisanId, "artisan ID")}/verify-payout-profile`, {
+      method: "POST",
+      auth: true,
+      idempotent: true,
+    }),
   releaseOfficerDbtPayout: (orderId, payload) =>
     apiRequest(`/api/officer/escrow/${requireValidId(orderId, "order ID")}/release-dbt`, {
       method: "POST",

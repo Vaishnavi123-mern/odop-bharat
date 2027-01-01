@@ -133,6 +133,23 @@ export default function OfficerConsolePanel({ user }) {
     }
   };
 
+  const handleVerifyBankKyc = async (artisanId) => {
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      const res = await api.verifyArtisanPayoutProfile(artisanId);
+      setStatusMsg(
+        `Bank KYC Verified for Artisan ${artisanId} (${res.account_masked} • ${res.ifsc_code}). Ready for 0% DBT payout.`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleReleaseDbt = async (orderId) => {
     setBusy(true);
     setError("");
@@ -516,14 +533,26 @@ export default function OfficerConsolePanel({ user }) {
                   </div>
                   <div>
                     {o.escrow_status === "eligible_for_payout" ? (
-                      <button
-                        type="button"
-                        disabled={busy || !o.payout_profile_ready}
-                        onClick={() => handleReleaseDbt(o.order_id)}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1.5"
-                      >
-                        <BadgeIndianRupee className="w-4 h-4" /> Release DBT Payout
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {o.payout_profile_ready && !o.payout_profile_verified && o.artisan_id && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleVerifyBankKyc(o.artisan_id)}
+                            className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-45 text-slate-950 text-xs font-extrabold flex items-center gap-1.5"
+                          >
+                            <ShieldCheck className="w-4 h-4" /> Approve Bank KYC
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy || !o.payout_profile_ready || !o.payout_profile_verified}
+                          onClick={() => handleReleaseDbt(o.order_id)}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1.5"
+                        >
+                          <BadgeIndianRupee className="w-4 h-4" /> Release DBT Payout
+                        </button>
+                      </div>
                     ) : (
                       <span className="text-[11px] text-slate-400 font-medium">
                         {o.escrow_status === "settled"
