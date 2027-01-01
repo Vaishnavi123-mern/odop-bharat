@@ -1662,10 +1662,10 @@ export default function CustomerMarketplaceDashboard({
             <img
               src="/images/odop-hero-showcase.webp"
               alt="ODOP Heritage Crafts Showcase"
-              className="hidden md:block absolute right-0 top-0 h-full w-[58%] object-cover object-center pointer-events-none select-none"
+              className="hidden md:block absolute right-0 top-0 h-full w-[56%] object-cover object-right pointer-events-none select-none"
             />
-            {/* Smooth Dark-Left Gradient Blend over Showcase */}
-            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#091529] via-[#091529]/90 via-45% to-transparent pointer-events-none" />
+            {/* Tight Dark-Left Gradient Blend so the Banarasi Saree stays 100% sharp & bright */}
+            <div className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#091529] from-32% via-[#091529]/70 via-40% to-transparent to-48% pointer-events-none" />
 
             <div className="relative z-10 p-4 sm:p-5 lg:px-6 lg:py-4 max-w-[460px]">
               <h1 className="font-extrabold text-[22px] sm:text-[26px] xl:text-[31px] leading-[1.08] tracking-tight">
