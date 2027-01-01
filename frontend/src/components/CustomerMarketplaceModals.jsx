@@ -1,0 +1,1139 @@
+import React, { useState } from "react";
+import {
+  Camera,
+  Check,
+  CheckCircle2,
+  MessageSquare,
+  PackageCheck,
+  Plus,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  Trash2,
+  User,
+  X,
+  Loader2,
+  Star,
+  Truck,
+  RotateCcw,
+  Ban,
+} from "lucide-react";
+import { formatInr, safeImageUrl } from "../utils/security";
+
+export default function CustomerMarketplaceModals({
+  user,
+  lang,
+  products,
+  districts,
+  languages,
+  ORDER_STEPS,
+  STEP_INDEX,
+  cartOpen,
+  setCartOpen,
+  cartCount,
+  cartDetails,
+  cartSubtotal,
+  updateCartQty,
+  checkoutCity,
+  setCheckoutCity,
+  checkoutCountry,
+  setCheckoutCountry,
+  checkoutNotes,
+  setCheckoutNotes,
+  placingOrder,
+  handleCheckoutAll,
+  ordersModalOpen,
+  setOrdersModalOpen,
+  fetchLiveOrders,
+  loadingOrders,
+  orders,
+  profileModalOpen,
+  setProfileModalOpen,
+  profileTab,
+  setProfileTab,
+  avatarPreview,
+  handleAvatarUpload,
+  savedAddresses,
+  setSavedAddresses,
+  newAddrLabel,
+  setNewAddrLabel,
+  newAddrCity,
+  setNewAddrCity,
+  newAddrLine,
+  setNewAddrLine,
+  newAddrPin,
+  setNewAddrPin,
+  handleAddAddress,
+  kycStatus,
+  aadhaarInput,
+  setAadhaarInput,
+  kycConsent,
+  setKycConsent,
+  kycSubmitting,
+  handleVerifyAadhaar,
+  qrModalOpen,
+  setQrModalOpen,
+  qrInput,
+  setQrInput,
+  qrLoading,
+  qrError,
+  qrResult,
+  handleVerifyQr,
+  quickViewProduct,
+  setQuickViewProduct,
+  chatMsg,
+  setChatMsg,
+  startingChat,
+  handleStartArtisanChat,
+  addToCart,
+  activeStory,
+  setActiveStory,
+  setDistrictFilter,
+  bulkModalOpen,
+  setBulkModalOpen,
+  bulkDistrict,
+  setBulkDistrict,
+  bulkCategory,
+  setBulkCategory,
+  bulkQty,
+  setBulkQty,
+  bulkMaxPrice,
+  setBulkMaxPrice,
+  bulkDays,
+  setBulkDays,
+  bulkPrioritizeLowExport,
+  setBulkPrioritizeLowExport,
+  bulkSubmitting,
+  bulkResult,
+  handleCreateBulkOrder,
+  wishlistModalOpen,
+  setWishlistModalOpen,
+  wishlistIds,
+  craftAiOpen,
+  setCraftAiOpen,
+  aiMessages,
+  aiQuery,
+  setAiQuery,
+  handleAskCraftAi,
+  avatarBusy,
+  handleDeleteAvatar,
+  handleDeleteAddress,
+  trackingByOrder,
+  trackingLoadingId,
+  orderActionLoadingId,
+  handleFetchOrderTracking,
+  handleOrderAction,
+  quickViewReviews,
+  loadingReviews,
+  reviewRating,
+  setReviewRating,
+  reviewComment,
+  setReviewComment,
+  submittingReview,
+  handleSubmitReview,
+}) {
+  const [actionBox, setActionBox] = useState(null); // { orderId, type: "cancel" | "return", reason: "" }
+  return (
+    <>
+      {/* ==================== CART & LIVE CHECKOUT DRAWER ==================== */}
+      {cartOpen && (
+        <div
+          onClick={() => setCartOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md h-full bg-[#0c172b] border-l border-cyan-400/30 flex flex-col"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5 text-cyan-400" />
+                <h2 className="font-bold text-lg text-white">Your ODOP Cart ({cartCount})</h2>
+              </div>
+              <button type="button" onClick={() => setCartOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {cartDetails.length === 0 ? (
+                <p className="text-center text-sm text-slate-400 py-10">Your cart is empty.</p>
+              ) : (
+                cartDetails.map((item) => (
+                  <div
+                    key={item.product_id}
+                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-bold text-white truncate">{item.product.title_en}</div>
+                      <div className="text-[11px] text-slate-400">{item.product.artisan_name}</div>
+                      <div className="text-xs font-bold text-amber-400 mt-0.5">
+                        {formatInr(item.product.unit_price_inr)} × {item.qty}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updateCartQty(item.product_id, -1)}
+                        className="w-6 h-6 rounded bg-slate-800 text-white text-xs font-bold"
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center text-xs font-semibold">{item.qty}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateCartQty(item.product_id, 1)}
+                        className="w-6 h-6 rounded bg-slate-800 text-white text-xs font-bold"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form onSubmit={handleCheckoutAll} className="p-5 border-t border-slate-800 bg-[#081020] space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={checkoutCity}
+                  onChange={(e) => setCheckoutCity(e.target.value)}
+                  placeholder="Shipping City"
+                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+                <input
+                  type="text"
+                  required
+                  maxLength={60}
+                  value={checkoutCountry}
+                  onChange={(e) => setCheckoutCountry(e.target.value)}
+                  placeholder="Country"
+                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+              </div>
+              <input
+                type="text"
+                maxLength={300}
+                value={checkoutNotes}
+                onChange={(e) => setCheckoutNotes(e.target.value)}
+                placeholder="Delivery instructions (optional)"
+                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+              />
+              <div className="flex justify-between text-sm font-bold text-white pt-1">
+                <span>Total (Server Verified)</span>
+                <span className="text-amber-400">{formatInr(cartSubtotal)}</span>
+              </div>
+              <button
+                type="submit"
+                disabled={placingOrder || cartDetails.length === 0}
+                className="w-full py-3 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-sm disabled:opacity-50"
+              >
+                {placingOrder ? "Placing Live Order..." : "Place KYC-Verified Order"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== FLIPKART/AMAZON-STYLE LIVE ORDER TRACKING MODAL ==================== */}
+      {ordersModalOpen && (
+        <div
+          onClick={() => setOrdersModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-[#0d192e] border border-cyan-400/35 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <PackageCheck className="w-5 h-5 text-emerald-400" />
+                <h2 className="font-bold text-base text-white">My Orders &amp; Live Shipment Tracking</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchLiveOrders}
+                  className="p-1.5 rounded-lg bg-slate-800 text-cyan-300 hover:bg-slate-700"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loadingOrders ? "animate-spin" : ""}`} />
+                </button>
+                <button type="button" onClick={() => setOrdersModalOpen(false)} className="text-slate-400 hover:text-white">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              {loadingOrders ? (
+                <p className="text-center text-sm text-slate-400 py-8">Loading live orders from MongoDB...</p>
+              ) : orders.length === 0 ? (
+                <p className="text-center text-sm text-slate-400 py-8">
+                  No orders placed yet. Place an order to track every stage live!
+                </p>
+              ) : (
+                orders.map((ord) => {
+                  const currentStep = STEP_INDEX[ord.status] ?? 0;
+                  return (
+                    <div
+                      key={ord.order_id}
+                      className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-sm font-bold text-white">{ord.product_title}</div>
+                          <div className="text-[11px] text-slate-400">
+                            Order <span className="font-mono text-cyan-300">{ord.order_id}</span> • Artisan:{" "}
+                            {ord.artisan_name} • Qty: {ord.quantity}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm font-extrabold text-amber-400">
+                            {formatInr(ord.total_amount_inr)}
+                          </div>
+                          <div className="text-[10.5px] text-slate-400">
+                            To: {ord.shipping_city}, {ord.shipping_country}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Flipkart-Style 4-Stage Visual Progress Stepper */}
+                      <div className="grid grid-cols-4 gap-2 pt-2">
+                        {ORDER_STEPS.map((st, idx) => {
+                          const done = idx <= currentStep;
+                          return (
+                            <div key={st.key} className="space-y-1">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                                    done
+                                      ? "bg-emerald-400 text-slate-950"
+                                      : "bg-slate-800 text-slate-500 border border-slate-700"
+                                  }`}
+                                >
+                                  {done ? <Check className="w-3 h-3 stroke-[3]" /> : idx + 1}
+                                </div>
+                                <div
+                                  className={`h-1 flex-1 rounded-full ${
+                                    idx < currentStep ? "bg-emerald-400" : "bg-slate-800"
+                                  }`}
+                                />
+                              </div>
+                              <div className={`text-[11px] font-semibold ${done ? "text-emerald-300" : "text-slate-500"}`}>
+                                {st.label}
+                              </div>
+                              <div className="text-[9.5px] text-slate-400 hidden sm:block">{st.sub}</div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Live Tracking Details, Packing Seal Verification & Cancel / Return Actions */}
+                      <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-slate-400 capitalize">
+                          Status: <strong className="text-slate-200">{String(ord.status || "confirmed").replace(/_/g, " ")}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleFetchOrderTracking(ord.order_id)}
+                          disabled={trackingLoadingId === ord.order_id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-[11px] font-semibold hover:bg-cyan-500/25 transition"
+                        >
+                          {trackingLoadingId === ord.order_id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Truck className="w-3.5 h-3.5" />
+                          )}
+                          <span>{trackingByOrder?.[ord.order_id] ? "Hide Live Tracking" : "Live Tracking & Actions"}</span>
+                        </button>
+                      </div>
+
+                      {trackingByOrder?.[ord.order_id] && (() => {
+                        const trk = trackingByOrder[ord.order_id];
+                        const isBoxOpen = actionBox?.orderId === ord.order_id;
+                        return (
+                          <div className="mt-2 p-3 rounded-xl bg-slate-950/85 border border-cyan-500/25 space-y-2.5 text-xs">
+                            <div className="flex flex-wrap items-center gap-2 justify-between">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                    trk.packing_seal_verified
+                                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/40"
+                                      : "bg-slate-800 text-slate-400 border-slate-700"
+                                  }`}
+                                >
+                                  <ShieldCheck className="w-3 h-3" />
+                                  {trk.packing_seal_verified
+                                    ? `Seal Verified${trk.packing_seal_code ? `: ${trk.packing_seal_code}` : ""}`
+                                    : "Awaiting Artisan Packing Seal"}
+                                </span>
+                                {trk.courier_awb && (
+                                  <span className="text-[10.5px] font-mono text-sky-300">
+                                    AWB: {trk.courier_awb}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                {trk.can_cancel && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActionBox({ orderId: ord.order_id, type: "cancel", reason: "" })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-300 text-[10.5px] font-semibold hover:bg-rose-500/25"
+                                  >
+                                    <Ban className="w-3 h-3" /> Cancel Order
+                                  </button>
+                                )}
+                                {trk.can_return && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActionBox({ orderId: ord.order_id, type: "return", reason: "" })
+                                    }
+                                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[10.5px] font-semibold hover:bg-amber-500/25"
+                                  >
+                                    <RotateCcw className="w-3 h-3" /> Request Return
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {Array.isArray(trk.timeline) && trk.timeline.length > 0 && (
+                              <div className="space-y-1 pt-1 border-t border-slate-800">
+                                {trk.timeline.map((step, sIdx) => (
+                                  <div key={step.key || sIdx} className="flex items-center justify-between text-[11px]">
+                                    <span className={step.completed ? "text-emerald-300 font-medium" : "text-slate-500"}>
+                                      {step.completed ? "✓ " : "○ "}
+                                      {step.label}
+                                    </span>
+                                    {step.timestamp && (
+                                      <span className="text-[10px] text-slate-400 font-mono">
+                                        {String(step.timestamp).slice(0, 16).replace("T", " ")}
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {isBoxOpen && (
+                              <form
+                                onSubmit={async (e) => {
+                                  e.preventDefault();
+                                  const ok = await handleOrderAction(ord.order_id, actionBox.type, actionBox.reason);
+                                  if (ok) setActionBox(null);
+                                }}
+                                className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-800"
+                              >
+                                <input
+                                  type="text"
+                                  required
+                                  maxLength={300}
+                                  value={actionBox.reason}
+                                  onChange={(e) => setActionBox((prev) => ({ ...prev, reason: e.target.value }))}
+                                  placeholder={
+                                    actionBox.type === "cancel"
+                                      ? "Reason for cancellation (min 5 chars)..."
+                                      : "Reason for return request (min 5 chars)..."
+                                  }
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                                />
+                                <div className="flex gap-1.5">
+                                  <button
+                                    type="submit"
+                                    disabled={orderActionLoadingId === ord.order_id}
+                                    className="px-3 py-1.5 rounded-lg bg-rose-500 text-white text-[11px] font-bold disabled:opacity-50"
+                                  >
+                                    {orderActionLoadingId === ord.order_id ? "Saving..." : "Confirm"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActionBox(null)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px]"
+                                  >
+                                    Close
+                                  </button>
+                                </div>
+                              </form>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== PROFILE SETTINGS, PHOTO UPLOAD, ADDRESSES & AADHAAR KYC ==================== */}
+      {profileModalOpen && user && (
+        <div
+          onClick={() => setProfileModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-[#0d192e] border border-cyan-400/35 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <h2 className="font-bold text-base text-white">Account &amp; Profile Settings</h2>
+              <button type="button" onClick={() => setProfileModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex border-b border-slate-800 px-5 gap-4 text-xs font-semibold">
+              {[
+                { id: "settings", label: "Profile & Photo" },
+                { id: "addresses", label: "Saved Addresses" },
+                { id: "kyc", label: "Aadhaar KYC Vault" },
+              ].map((tb) => (
+                <button
+                  key={tb.id}
+                  type="button"
+                  onClick={() => setProfileTab(tb.id)}
+                  className={`py-3 border-b-2 transition ${
+                    profileTab === tb.id
+                      ? "border-cyan-400 text-cyan-300"
+                      : "border-transparent text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {tb.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-5 space-y-4">
+              {profileTab === "settings" && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-full overflow-hidden bg-slate-800 border-2 border-cyan-400/60 flex items-center justify-center shrink-0">
+                      {avatarPreview ? (
+                        <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        <User className="w-7 h-7 text-cyan-300" />
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-xs font-semibold cursor-pointer hover:bg-cyan-500/30">
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>{avatarBusy ? "Uploading..." : "Upload Profile Photo"}</span>
+                          <input type="file" disabled={avatarBusy} accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="hidden" />
+                        </label>
+                        {avatarPreview && (
+                          <button
+                            type="button"
+                            disabled={avatarBusy}
+                            onClick={handleDeleteAvatar}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs font-semibold hover:bg-rose-500/25 disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Remove
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[10.5px] text-slate-400">Synced to MongoDB via POST /api/customer/avatar (EXIF-stripped WebP)</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <div className="text-slate-400">Full Name</div>
+                      <div className="font-bold text-white mt-0.5">{user.full_name}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <div className="text-slate-400">Email</div>
+                      <div className="font-bold text-white mt-0.5 truncate">{user.email}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <div className="text-slate-400">Phone</div>
+                      <div className="font-bold text-white mt-0.5">{user.phone || "Not provided"}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <div className="text-slate-400">Role</div>
+                      <div className="font-bold text-cyan-300 uppercase mt-0.5">{user.role}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {profileTab === "addresses" && (
+                <div className="space-y-3">
+                  <form onSubmit={handleAddAddress} className="space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={newAddrLabel}
+                        onChange={(e) => setNewAddrLabel(e.target.value)}
+                        placeholder="Label (Home / Office)"
+                        className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                      <input
+                        type="text"
+                        required
+                        maxLength={60}
+                        value={newAddrCity}
+                        onChange={(e) => setNewAddrCity(e.target.value)}
+                        placeholder="City (e.g. Lucknow)"
+                        className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        maxLength={180}
+                        value={newAddrLine}
+                        onChange={(e) => setNewAddrLine(e.target.value)}
+                        placeholder="Full Street Address"
+                        className="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={newAddrPin}
+                        onChange={(e) => setNewAddrPin(e.target.value)}
+                        placeholder="PIN"
+                        className="w-24 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1.5 rounded-lg bg-cyan-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Save Address
+                    </button>
+                  </form>
+
+                  <div className="space-y-2 max-h-44 overflow-y-auto">
+                    {savedAddresses.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-4">No saved addresses yet.</p>
+                    ) : (
+                      savedAddresses.map((a) => (
+                        <div
+                          key={a.id}
+                          className="flex items-center justify-between p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"
+                        >
+                          <div>
+                            <div className="font-bold text-white">{a.label}</div>
+                            <div className="text-slate-300">
+                              {a.line}, {a.city} {a.pin}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddress(a.id)}
+                            className="text-rose-400 hover:text-rose-300 p-1"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {profileTab === "kyc" && (
+                <div className="space-y-3">
+                  {kycStatus?.kyc_verified ? (
+                    <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-xs space-y-1">
+                      <div className="flex items-center gap-2 text-emerald-300 font-bold text-sm">
+                        <CheckCircle2 className="w-4 h-4" /> Aadhaar KYC Vault Verified
+                      </div>
+                      <p className="text-slate-200">
+                        Masked Reference: <span className="font-mono">{kycStatus.masked_aadhaar || "XXXX-XXXX-Verified"}</span>
+                      </p>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleVerifyAadhaar} className="space-y-3 text-xs">
+                      <p className="text-slate-300">
+                        Required by ODOP Bharat backend before placing direct or bulk orders (AES-256-GCM encrypted).
+                      </p>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        spellCheck={false}
+                        maxLength={12}
+                        required
+                        value={aadhaarInput}
+                        onChange={(e) => setAadhaarInput(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                        placeholder="Enter 12-digit Aadhaar Number"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono tracking-widest"
+                      />
+                      <label className="flex items-start gap-2 text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={kycConsent}
+                          onChange={(e) => setKycConsent(e.target.checked)}
+                          className="mt-0.5"
+                        />
+                        <span>I consent to UIDAI Verhoeff Aadhaar KYC Vault verification for anti-fraud order protection.</span>
+                      </label>
+                      <button
+                        type="submit"
+                        disabled={kycSubmitting}
+                        className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm disabled:opacity-50"
+                      >
+                        {kycSubmitting ? "Verifying..." : "Verify Aadhaar KYC"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== LIVE CRYPTOGRAPHIC QR PASSPORT MODAL ==================== */}
+      {qrModalOpen && (
+        <div
+          onClick={() => setQrModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#0d192e] border border-emerald-400/40 overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <QrCode className="w-5 h-5 text-emerald-400" />
+                <h2 className="font-bold text-base text-white">Live GI QR Passport Verifier</h2>
+              </div>
+              <button type="button" onClick={() => setQrModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleVerifyQr} className="p-5 space-y-4">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  maxLength={2048}
+                  value={qrInput}
+                  onChange={(e) => setQrInput(e.target.value)}
+                  placeholder="Enter Passport ID or signed QR token..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono"
+                />
+                <button
+                  type="submit"
+                  disabled={qrLoading}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs"
+                >
+                  {qrLoading ? "..." : "Verify"}
+                </button>
+              </div>
+              {qrError && <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">{qrError}</div>}
+              {qrResult && (
+                <div
+                  className={`p-4 rounded-xl border text-xs space-y-1.5 ${
+                    qrResult.authentic
+                      ? "bg-emerald-500/15 border-emerald-400/50 text-emerald-100"
+                      : "bg-rose-500/15 border-rose-400/50 text-rose-100"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    {qrResult.authentic ? <ShieldCheck className="w-4 h-4 text-emerald-400" /> : <ShieldAlert className="w-4 h-4 text-rose-400" />}
+                    <span>{qrResult.verification_code}</span>
+                  </div>
+                  {qrResult.passport_id && <div>Passport ID: <span className="font-mono">{qrResult.passport_id}</span></div>}
+                  {qrResult.anomaly_warning && <div className="text-amber-300">{qrResult.anomaly_warning}</div>}
+                </div>
+              )}
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== PRODUCT QUICK VIEW + ARTISAN CHAT MODAL ==================== */}
+      {quickViewProduct && (
+        <div
+          onClick={() => setQuickViewProduct(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-2xl bg-[#0d192e] border border-cyan-400/35 overflow-hidden"
+          >
+            <div className="relative h-52 bg-[#081020] flex items-center justify-center">
+              {safeImageUrl(quickViewProduct.image_urls?.[0]) ? (
+                <img
+                  src={safeImageUrl(quickViewProduct.image_urls?.[0])}
+                  alt={quickViewProduct.title_en}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Sparkles className="w-10 h-10 text-cyan-400/40" />
+              )}
+              <button
+                type="button"
+                onClick={() => setQuickViewProduct(null)}
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/60 text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <div>
+                <h3 className="font-bold text-lg text-white">
+                  {lang === "hi" && quickViewProduct.title_hi ? quickViewProduct.title_hi : quickViewProduct.title_en}
+                </h3>
+                <p className="text-xs text-cyan-300 mt-0.5">
+                  By {quickViewProduct.artisan_name} • {quickViewProduct.district_id} • {quickViewProduct.craft_category}
+                </p>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {lang === "hi" && quickViewProduct.description_hi
+                  ? quickViewProduct.description_hi
+                  : quickViewProduct.description_en}
+              </p>
+              <div className="text-2xl font-extrabold text-amber-400">
+                {formatInr(quickViewProduct.unit_price_inr)}
+              </div>
+
+              {/* Direct 13-Language Artisan Chat Starter */}
+              <div className="flex gap-2 pt-1">
+                <input
+                  type="text"
+                  maxLength={500}
+                  value={chatMsg}
+                  onChange={(e) => setChatMsg(e.target.value)}
+                  placeholder="Message artisan directly (auto-translated in 13 languages)..."
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  disabled={startingChat}
+                  onClick={() => handleStartArtisanChat(quickViewProduct)}
+                  className="px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>{startingChat ? "..." : "Chat"}</span>
+                </button>
+              </div>
+
+              {/* Verified Buyer Reviews (GET/POST /api/products/{id}/reviews) */}
+              <div className="pt-2 border-t border-slate-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                    <span>
+                      Verified Buyer Reviews{" "}
+                      {quickViewReviews?.review_count > 0
+                        ? `(${quickViewReviews.avg_rating} ★ • ${quickViewReviews.review_count})`
+                        : "(No reviews yet)"}
+                    </span>
+                  </div>
+                  {loadingReviews && <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />}
+                </div>
+                {quickViewReviews?.reviews?.length > 0 && (
+                  <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+                    {quickViewReviews.reviews.slice(0, 5).map((rev, rIdx) => (
+                      <div key={rev.review_id || rIdx} className="p-2 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-cyan-200">{rev.buyer_name || "Verified Buyer"}</span>
+                          <span className="text-amber-400 font-bold">{"★".repeat(Math.max(1, Math.min(5, Number(rev.rating || 5))))}</span>
+                        </div>
+                        <p className="text-slate-300 mt-0.5">{rev.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {user?.role === "buyer" && (
+                  <form onSubmit={handleSubmitReview} className="flex gap-1.5 items-center">
+                    <select
+                      value={reviewRating}
+                      onChange={(e) => setReviewRating(Number(e.target.value))}
+                      className="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-amber-300 font-bold"
+                    >
+                      {[5, 4, 3, 2, 1].map((n) => (
+                        <option key={n} value={n}>{n} ★</option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      maxLength={600}
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Write a verified review (for delivered orders)..."
+                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submittingReview}
+                      className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-bold disabled:opacity-50"
+                    >
+                      {submittingReview ? "..." : "Post"}
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    addToCart(quickViewProduct);
+                    setQuickViewProduct(null);
+                  }}
+                  className="py-2.5 rounded-xl bg-[#0c1d32] border border-sky-400/50 text-sky-300 font-semibold text-sm"
+                >
+                  Add to Cart
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    addToCart(quickViewProduct);
+                    setQuickViewProduct(null);
+                    setCartOpen(true);
+                  }}
+                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-sm"
+                >
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== DISTRICT STORY MODAL (LIVE FROM 75 DISTRICTS) ==================== */}
+      {activeStory && (
+        <div
+          onClick={() => setActiveStory(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#0d192e] border border-cyan-400/40 p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">
+                {activeStory.district_id} • ODOP Story
+              </span>
+              <button type="button" onClick={() => setActiveStory(null)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <h3 className="text-xl font-bold text-white">{activeStory.name}</h3>
+            <p className="text-sm font-semibold text-amber-300">{activeStory.odop_product}</p>
+            {activeStory.gi_tag && (
+              <div className="text-xs text-emerald-300">GI Tag: {activeStory.gi_tag}</div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setDistrictFilter(activeStory.district_id);
+                setActiveStory(null);
+              }}
+              className="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-xs"
+            >
+              Show Live Crafts from {activeStory.name}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== B2B FAIR BULK ORDER MODAL ==================== */}
+      {bulkModalOpen && (
+        <div
+          onClick={() => setBulkModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#0d192e] border border-cyan-400/35 p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-base text-white">Fair B2B Bulk Order Allocator</h2>
+              <button type="button" onClick={() => setBulkModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateBulkOrder} className="space-y-3 text-xs">
+              <select
+                value={bulkDistrict}
+                onChange={(e) => setBulkDistrict(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+              >
+                {districts.map((d) => (
+                  <option key={d.district_id} value={d.district_id}>
+                    {d.name} ({d.district_id})
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                required
+                maxLength={60}
+                value={bulkCategory}
+                onChange={(e) => setBulkCategory(e.target.value)}
+                placeholder="Craft Category"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+              />
+              <div className="grid grid-cols-3 gap-2">
+                <input
+                  type="number"
+                  min={20}
+                  max={50000}
+                  value={bulkQty}
+                  onChange={(e) => setBulkQty(e.target.value)}
+                  placeholder="Qty"
+                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                />
+                <input
+                  type="number"
+                  min={100}
+                  value={bulkMaxPrice}
+                  onChange={(e) => setBulkMaxPrice(e.target.value)}
+                  placeholder="Max ₹"
+                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                />
+                <input
+                  type="number"
+                  min={7}
+                  max={180}
+                  value={bulkDays}
+                  onChange={(e) => setBulkDays(e.target.value)}
+                  placeholder="Days"
+                  className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={bulkPrioritizeLowExport}
+                  onChange={(e) => setBulkPrioritizeLowExport(e.target.checked)}
+                />
+                <span>Prioritize 12 Low-Export Focus Districts</span>
+              </label>
+              <button
+                type="submit"
+                disabled={bulkSubmitting}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-sm"
+              >
+                {bulkSubmitting ? "Allocating..." : "Allocate Fair Bulk Order"}
+              </button>
+            </form>
+            {bulkResult && (
+              <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-xs text-emerald-100">
+                Allocated <strong>{bulkResult.allocated_quantity}</strong> units across{" "}
+                <strong>{bulkResult.allocations?.length || 0}</strong> artisans (ID: {bulkResult.bulk_order_id}).
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== WISHLIST MODAL ==================== */}
+      {wishlistModalOpen && (
+        <div
+          onClick={() => setWishlistModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#0d192e] border border-cyan-400/35 p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-base text-white">Your Wishlist ({wishlistIds.length})</h2>
+              <button type="button" onClick={() => setWishlistModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {products.filter((p) => wishlistIds.includes(p.product_id)).length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">No saved crafts yet.</p>
+              ) : (
+                products
+                  .filter((p) => wishlistIds.includes(p.product_id))
+                  .map((p) => (
+                    <div
+                      key={p.product_id}
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="font-bold text-white truncate">{p.title_en}</div>
+                        <div className="text-amber-400 font-bold">{formatInr(p.unit_price_inr)}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => addToCart(p)}
+                        className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold shrink-0"
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== CRAFTAI DRAWER ==================== */}
+      {craftAiOpen && (
+        <div
+          onClick={() => setCraftAiOpen(false)}
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md h-full bg-[#0c172b] border-l border-cyan-400/35 flex flex-col"
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-cyan-400" />
+                <div>
+                  <h2 className="font-bold text-sm text-white">CraftAI Shopping Helper</h2>
+                  <p className="text-[11px] text-cyan-300">{languages.length || 13} Languages Supported</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setCraftAiOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {aiMessages.map((m, idx) => (
+                <div
+                  key={idx}
+                  className={`p-3 rounded-2xl text-xs leading-relaxed max-w-[88%] ${
+                    m.role === "user"
+                      ? "ml-auto bg-cyan-500/20 border border-cyan-400/40 text-cyan-50"
+                      : "bg-slate-800/85 border border-slate-700 text-slate-200"
+                  }`}
+                >
+                  {m.text}
+                </div>
+              ))}
+            </div>
+            <form onSubmit={handleAskCraftAi} className="p-4 border-t border-slate-800 flex gap-2">
+              <input
+                type="text"
+                maxLength={250}
+                  value={aiQuery}
+                onChange={(e) => setAiQuery(e.target.value)}
+                placeholder="Ask about products, KYC, orders, QR..."
+                className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

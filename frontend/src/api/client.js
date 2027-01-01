@@ -37,8 +37,9 @@ async function apiRequest(
   path,
   { method = "GET", body = null, auth = false, idempotent = false, sendDeviceId = false } = {}
 ) {
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const headers = { Accept: "application/json" };
-  if (body !== null) {
+  if (body !== null && !isFormData) {
     headers["Content-Type"] = "application/json";
   }
   if (auth) {
@@ -61,7 +62,7 @@ async function apiRequest(
     const res = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body !== null ? JSON.stringify(body) : undefined,
+      body: body !== null ? (isFormData ? body : JSON.stringify(body)) : undefined,
       signal: controller.signal,
       credentials: "omit",
       referrerPolicy: "no-referrer",
@@ -213,4 +214,71 @@ export const api = Object.freeze({
     }),
   verifyAuditChain: () => apiRequest("/api/verifier/audit/verify", { auth: true }),
   createAuditCheckpoint: () => apiRequest("/api/verifier/audit/checkpoint", { method: "POST", auth: true }),
+
+  // Customer Profile, Avatar (EXIF-stripped WebP), & Saved Addresses (MongoDB Sync)
+  getCustomerProfile: () => apiRequest("/api/customer/profile", { auth: true }),
+  updateCustomerProfile: (payload) =>
+    apiRequest("/api/customer/profile", { method: "PATCH", body: payload, auth: true }),
+  uploadCustomerAvatar: (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return apiRequest("/api/customer/avatar", { method: "POST", body: fd, auth: true });
+  },
+  deleteCustomerAvatar: () => apiRequest("/api/customer/avatar", { method: "DELETE", auth: true }),
+  listCustomerAddresses: () => apiRequest("/api/customer/addresses", { auth: true }),
+  createCustomerAddress: (payload) =>
+    apiRequest("/api/customer/addresses", { method: "POST", body: payload, auth: true }),
+  deleteCustomerAddress: (addressId) =>
+    apiRequest(`/api/customer/addresses/${requireValidId(addressId, "address ID")}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+
+  // Customer Persistent Cart & Wishlist (MongoDB Sync)
+  getCustomerCart: () => apiRequest("/api/customer/cart", { auth: true }),
+  upsertCustomerCartItem: (payload) =>
+    apiRequest("/api/customer/cart/items", { method: "POST", body: payload, auth: true }),
+  removeCustomerCartItem: (productId) =>
+    apiRequest(`/api/customer/cart/items/${requireValidId(productId, "product ID")}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+  clearCustomerCart: () => apiRequest("/api/customer/cart", { method: "DELETE", auth: true }),
+  getCustomerWishlist: () => apiRequest("/api/customer/wishlist", { auth: true }),
+  addCustomerWishlist: (productId) =>
+    apiRequest(`/api/customer/wishlist/${requireValidId(productId, "product ID")}`, {
+      method: "POST",
+      auth: true,
+    }),
+  removeCustomerWishlist: (productId) =>
+    apiRequest(`/api/customer/wishlist/${requireValidId(productId, "product ID")}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+
+  // Verified Buyer Product Reviews & Flipkart-Style Live Order Tracking / Cancel / Return
+  listProductReviews: (productId) =>
+    apiRequest(`/api/products/${requireValidId(productId, "product ID")}/reviews`),
+  createProductReview: (productId, payload) =>
+    apiRequest(`/api/products/${requireValidId(productId, "product ID")}/reviews`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+    }),
+  getOrderTracking: (orderId) =>
+    apiRequest(`/api/orders/${requireValidId(orderId, "order ID")}/tracking`, { auth: true }),
+  cancelOrder: (orderId, reason) =>
+    apiRequest(`/api/orders/${requireValidId(orderId, "order ID")}/cancel`, {
+      method: "POST",
+      body: { reason },
+      auth: true,
+      idempotent: true,
+    }),
+  requestOrderReturn: (orderId, reason) =>
+    apiRequest(`/api/orders/${requireValidId(orderId, "order ID")}/return`, {
+      method: "POST",
+      body: { reason },
+      auth: true,
+      idempotent: true,
+    }),
 });

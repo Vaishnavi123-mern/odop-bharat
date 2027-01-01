@@ -448,6 +448,8 @@ body::-webkit-scrollbar,
 .odop-flip-card {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
   transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -461,6 +463,9 @@ body::-webkit-scrollbar,
 .odop-flip-face {
   grid-area: 1 / 1;
   position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   transform: rotateY(0deg) translateZ(0.1px);
@@ -1148,5 +1153,62 @@ body::-webkit-scrollbar,
 @media (min-width: 1024px) {
   .odop-seller-sidebar {
     position: relative;
+  }
+}
+
+
+@media (max-width: 639px) {
+  .odop-auth-backdrop {
+    overflow-x: hidden;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    justify-content: center !important;
+  }
+  .odop-flip-scene {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  .odop-flip-card,
+  .odop-customer-card {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+  .odop-customer-card fieldset {
+    min-inline-size: 0;
+    width: 100%;
+  }
+  /* Mobile-only compact Register face inside Golden Lotus Frame (Login & Laptop 100% untouched) */
+  .odop-flip-face-back.odop-customer-card {
+    padding: 104px 26px 78px 26px !important;
+  }
+  .odop-flip-face-back.odop-customer-card form {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  .odop-flip-face-back.odop-customer-card fieldset > * + * {
+    margin-top: 0.45rem !important;
+  }
+  .odop-flip-face-back.odop-customer-card label {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+    margin-bottom: 3px !important;
+  }
+  .odop-flip-face-back.odop-customer-card .odop-customer-input {
+    padding-top: 0.42rem !important;
+    padding-bottom: 0.42rem !important;
+    font-size: 13px !important;
+  }
+  .odop-flip-face-back.odop-customer-card button[type="submit"] {
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+    font-size: 13px !important;
+  }
+  .odop-flip-face-back.odop-customer-card > button[aria-label="Close modal"] {
+    top: 86px !important;
+    right: 28px !important;
   }
 }

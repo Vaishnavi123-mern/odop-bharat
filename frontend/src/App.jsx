@@ -21,7 +21,7 @@ import { clearSession, loadSession, safeImageUrl } from "./utils/security";
 import { stopVoice } from "./utils/offlineVoice";
 import HomeDashboard from "./components/HomeDashboard";
 import UPHeritage3DMap from "./components/UPHeritage3DMap";
-import PublicMarketplaceAndQR from "./components/PublicMarketplaceAndQR";
+import CustomerMarketplaceDashboard from "./components/CustomerMarketplaceDashboard";
 import SubsidyAndAadhaarPanel from "./components/SubsidyAndAadhaarPanel";
 import EncryptedChatPanel from "./components/EncryptedChatPanel";
 import ArtisanStudioPanel from "./components/ArtisanStudioPanel";
@@ -442,6 +442,30 @@ export default function App() {
     );
   }
 
+  // 2.5 Full-bleed Customer Marketplace Dashboard (Image 2 Design — 100% Live API Connected)
+  if (activeTab === "market") {
+    return (
+      <>
+        <CustomerMarketplaceDashboard
+          user={user}
+          districtsData={districtsData}
+          languages={languages}
+          selectedDistrictFilter={marketDistrictFilter}
+          onClearDistrictFilter={() => setMarketDistrictFilter("")}
+          onNavigate={handleNavigate}
+          onOpenAuth={openAuthModal}
+          onLogout={() => handleLogout(false)}
+          onStartChatSuccess={(inqId) => {
+            setActiveChatId(inqId);
+            setActiveTab(user?.role === "artisan" ? "artisan" : "chat");
+          }}
+        />
+        {sharedInfoModal}
+        {authModal}
+      </>
+    );
+  }
+
   // 3. Dedicated Full-Frame Map Page
   if (activeTab === "map") {
     return (
@@ -627,18 +651,7 @@ export default function App() {
       )}
 
       <main className="relative z-20 flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-7">
-        {activeTab === "market" && (
-          <PublicMarketplaceAndQR
-            user={user}
-            selectedDistrictFilter={marketDistrictFilter}
-            onClearDistrictFilter={() => setMarketDistrictFilter("")}
-            onOpenAuth={(portal) => openAuthModal(portal, true)}
-            onStartChatSuccess={(inqId) => {
-              setActiveChatId(inqId);
-              setActiveTab(user?.role === "artisan" ? "artisan" : "chat");
-            }}
-          />
-        )}
+
 
         {activeTab === "subsidies" && user?.role === "buyer" && (
           <SubsidyAndAadhaarPanel user={user} districts={districtsData?.districts || []} />
