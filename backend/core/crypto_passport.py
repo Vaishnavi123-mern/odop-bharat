@@ -92,7 +92,7 @@ def verify_passport_signature(
         return False, "UNKNOWN_KEY_ID"
 
     recomputed_hash = sha256_hex(payload)
-    if not hmac.compare_digest(recomputed_hash, stored_payload_hash):
+    if not hmac.compare_digest(recomputed_hash.encode("utf-8"), str(stored_payload_hash or "").encode("utf-8")):
         return False, "PAYLOAD_TAMPERED"
 
     signing_key = derive_subkey(master_secret, f"odop-passport-hmac-v1:{key_id}".encode("utf-8"))
@@ -101,7 +101,7 @@ def verify_passport_signature(
     )
     expected_sig = hmac.new(signing_key, signing_input, hashlib.sha256).hexdigest()
 
-    if not hmac.compare_digest(expected_sig, signature):
+    if not hmac.compare_digest(expected_sig.encode("utf-8"), str(signature or "").encode("utf-8")):
         return False, "SIGNATURE_INVALID"
 
     return True, "VERIFIED"

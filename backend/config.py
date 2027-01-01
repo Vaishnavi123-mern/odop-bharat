@@ -17,6 +17,9 @@ class Settings(BaseSettings):
 
     APP_ENV: Literal["development", "staging", "production"] = "development"
     DEMO_MODE: bool = False
+    # Fail-closed sandbox payment gate (set ALLOW_SANDBOX_PAYMENTS=true on Render for ₹0 hackathon demo;
+    # automatically disabled whenever live RAZORPAY_KEY_SECRET is configured)
+    ALLOW_SANDBOX_PAYMENTS: bool = False
 
     # Database (repr=False prevents credential leakage in tracebacks/logs)
     MONGO_URI: str = Field(default="mongodb://localhost:27017", repr=False)
@@ -24,6 +27,9 @@ class Settings(BaseSettings):
 
     # Auth (HS256 strictly locked — prevents alg:none / algorithm confusion)
     JWT_SECRET: str = Field(default="dev-insecure-jwt-secret-change-in-prod", repr=False)
+    # Optional dedicated domain keys (falls back to domain-separated JWT_SECRET when unset so Render never crashes)
+    BANK_VAULT_KEY: str = Field(default="", repr=False)
+    PAYMENT_HMAC_KEY: str = Field(default="", repr=False)
     JWT_ALGORITHM: Literal["HS256"] = "HS256"
     JWT_EXPIRE_MINUTES: int = Field(default=720, ge=5, le=10080)
 
@@ -89,6 +95,15 @@ class Settings(BaseSettings):
         return cleaned
 
     @property
+    def sandbox_payments_enabled(self) -> bool:
+        """Fail-closed sandbox payment switch: auto-disabled whenever live Razorpay secret is configured."""
+        if str(getattr(self, "RAZORPAY_KEY_SECRET", "") or "").strip():
+            return False
+        if self.APP_ENV == "development":
+            return True
+        return bool(self.ALLOW_SANDBOX_PAYMENTS)
+
+    @property
     def revoked_key_ids(self) -> Set[str]:
         return {k.strip() for k in self.QR_REVOKED_KEY_IDS.split(",") if k.strip()}
 
@@ -118,7 +133,7 @@ class Settings(BaseSettings):
             if not self.cors_origin_list:
                 raise ValueError("Non-dev CORS_ORIGINS cannot be empty")
             for origin in self.cors_origin_list:
-                if origin == "*" or not origin.startswith("https://"):
+                if "*" in origin or not origin.startswith("https://"):
                     raise ValueError(
                         f"Non-dev CORS origin '{origin}' must be explicit HTTPS (no wildcard)"
                     )

@@ -68,9 +68,10 @@ def _clean_text(val: Optional[str], block_dollar: bool = True) -> Optional[str]:
 
 
 def _derive_bank_aes_key() -> bytes:
-    """Derives a domain-separated 32-byte AES-256-GCM key from JWT_SECRET (never hardcoded)."""
-    secret = get_settings().JWT_SECRET.encode("utf-8")
-    return hmac.new(secret, b"odop-bharat-seller-bank-aes256gcm-v1", hashlib.sha256).digest()
+    """Derives a 32-byte AES-256-GCM key from dedicated BANK_VAULT_KEY (falls back to domain-separated JWT_SECRET)."""
+    settings = get_settings()
+    raw = str(getattr(settings, "BANK_VAULT_KEY", "") or "").strip() or settings.JWT_SECRET
+    return hmac.new(raw.encode("utf-8"), b"odop-bharat-seller-bank-aes256gcm-v1", hashlib.sha256).digest()
 
 
 def _encrypt_bank_account(account_number: str, artisan_id: str, user_id: str) -> Dict[str, str]:
@@ -141,7 +142,11 @@ def _compute_order_money(order: Dict[str, Any]) -> Dict[str, Any]:
     raw_total = _safe_decimal(order.get("total_amount_inr"), "0")
     subtotal = (unit_dec * Decimal(qty)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     if subtotal <= Decimal("0") and raw_total > Decimal("0"):
-        subtotal = raw_total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        # If total_amount_inr was stored inclusive of 5% GST (no unit_price), back-calculate taxable subtotal safely
+        if order.get("gst_amount_inr") and _safe_decimal(order.get("grand_total_inr"), "0") == raw_total:
+            subtotal = (raw_total / (Decimal("1.00") + _GST_RATE)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        else:
+            subtotal = raw_total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     gst = (subtotal * _GST_RATE).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     grand = (subtotal + gst).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     subtotal_paise = int((subtotal * Decimal("100")).to_integral_value(rounding=ROUND_HALF_UP))
@@ -359,7 +364,8 @@ async def get_seller_payout_profile(
         "account_masked": str(doc.get("account_masked") or ""),
         "ifsc_code": str(doc.get("ifsc_code") or ""),
         "upi_vpa": str(doc.get("upi_vpa") or ""),
-        "dbt_verified": bool(doc.get("dbt_verified", True)),
+        "dbt_verified": bool(doc.get("dbt_verified", False)),
+        "verification_status": str(doc.get("verification_status") or ("verified" if doc.get("dbt_verified") else "pending_officer_review")),
         "updated_at": doc["updated_at"].isoformat() if isinstance(doc.get("updated_at"), datetime) else None,
     }
 
@@ -386,15 +392,17 @@ async def upsert_seller_payout_profile(
         )
 
     now = datetime.now(timezone.utc)
+    district_id = _require_artisan_district(artisan, user)
     update_doc: Dict[str, Any] = {
         "artisan_id": artisan_id,
         "user_id": uid,
-        "district_id": str(artisan.get("district_id") or user.get("district_id") or ""),
+        "district_id": district_id,
         "account_holder_name": payload.account_holder_name,
         "bank_name": payload.bank_name,
         "ifsc_code": payload.ifsc_code,
         "upi_vpa": payload.upi_vpa,
-        "dbt_verified": True,
+        "dbt_verified": False,
+        "verification_status": "pending_officer_review",
         "encryption_alg": "AES-256-GCM",
         "updated_at": now,
     }
@@ -425,7 +433,8 @@ async def upsert_seller_payout_profile(
         "account_masked": masked,
         "ifsc_code": payload.ifsc_code,
         "upi_vpa": payload.upi_vpa or "",
-        "dbt_verified": True,
+        "dbt_verified": False,
+        "verification_status": "pending_officer_review",
     }
 
 
@@ -590,7 +599,7 @@ async def list_officer_escrow_queue(
     artisan_ids = list({str(o.get("artisan_id") or "") for o in orders if o.get("artisan_id")})
     profiles = (
         await db["seller_payout_profiles"]
-        .find({"artisan_id": {"$in": artisan_ids}}, {"artisan_id": 1, "account_masked": 1, "ifsc_code": 1, "upi_vpa": 1})
+        .find({"artisan_id": {"$in": artisan_ids}}, {"artisan_id": 1, "account_masked": 1, "ifsc_code": 1, "upi_vpa": 1, "dbt_verified": 1})
         .to_list(length=200)
         if artisan_ids
         else []
@@ -619,6 +628,7 @@ async def list_officer_escrow_queue(
                 "gst_inr": _to_inr(money["gst_dec"]),
                 "grand_total_inr": _to_inr(money["grand_dec"]),
                 "payout_profile_ready": prof is not None,
+                "payout_profile_verified": bool((prof or {}).get("dbt_verified", False)),
                 "account_masked": (prof or {}).get("account_masked") or "",
                 "ifsc_code": (prof or {}).get("ifsc_code") or "",
                 "pfms_utr": o.get("pfms_utr"),
@@ -630,6 +640,71 @@ async def list_officer_escrow_queue(
             }
         )
     return out
+
+
+@router.post("/api/officer/artisans/{artisan_id}/verify-payout-profile")
+async def verify_artisan_payout_profile(
+    response: Response,
+    artisan_id: str = Path(..., pattern=_ORDER_ID_RE),
+    idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
+    user: Dict[str, Any] = Depends(require_roles("verifier")),
+) -> Dict[str, Any]:
+    """District-scoped Maker-Checker Bank KYC approval required before 0% DBT payout release."""
+    _set_no_cache_headers(response)
+    uid = str(user["_id"])
+    check_rate_limit(f"officer_bank_kyc:{uid}", max_requests=30, window_seconds=60)
+    district_id = _require_officer_district(user)
+    db = get_db()
+
+    artisan = await db["artisans"].find_one({"_id": artisan_id, "district_id": district_id})
+    if artisan is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artisan not found in your district.")
+
+    prof = await db["seller_payout_profiles"].find_one(
+        {"artisan_id": artisan_id},
+        {"account_masked": 1, "ifsc_code": 1, "dbt_verified": 1},
+    )
+    if prof is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Artisan has not submitted a Bank/IFSC payout profile yet.",
+        )
+
+    await _claim_idempotency_key(idempotency_key, uid, scope=f"officer_bank_kyc:{artisan_id}")
+    now = datetime.now(timezone.utc)
+    await db["seller_payout_profiles"].update_one(
+        {"artisan_id": artisan_id},
+        {
+            "$set": {
+                "district_id": district_id,
+                "dbt_verified": True,
+                "verification_status": "verified",
+                "verified_by_officer_id": uid,
+                "verified_at": now,
+                "updated_at": now,
+            }
+        },
+    )
+    await append_audit_event(
+        event_type="OFFICER_ARTISAN_BANK_KYC_VERIFIED",
+        entity_type="artisan",
+        entity_id=artisan_id,
+        actor_user_id=uid,
+        metadata={
+            "district_id": district_id,
+            "account_masked": str(prof.get("account_masked") or ""),
+            "ifsc_code": str(prof.get("ifsc_code") or ""),
+        },
+    )
+    return {
+        "artisan_id": artisan_id,
+        "district_id": district_id,
+        "dbt_verified": True,
+        "verification_status": "verified",
+        "account_masked": str(prof.get("account_masked") or ""),
+        "ifsc_code": str(prof.get("ifsc_code") or ""),
+        "verified_at": now.isoformat(),
+    }
 
 
 @router.post("/api/officer/escrow/{order_id}/release-dbt")
@@ -658,21 +733,31 @@ async def release_dbt_payout_to_artisan(
         )
 
     pay_status = _canonical_payment_status(order)
-    if pay_status not in ("paid", "simulated_test_paid", "pending_on_delivery"):
+    if pay_status == "simulated_test_paid" and not get_settings().sandbox_payments_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Simulated test payments cannot be settled via DBT when sandbox mode is disabled.",
+        )
+    if pay_status not in ("paid", "simulated_test_paid", "cod_collected"):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Order payment status '{pay_status}' is not eligible for DBT payout.",
+            detail=f"Order payment status '{pay_status}' is not eligible for DBT payout (COD cash must be collected first).",
         )
 
     artisan_id = str(order.get("artisan_id") or "")
     payout_prof = await db["seller_payout_profiles"].find_one(
         {"artisan_id": artisan_id},
-        {"account_masked": 1, "ifsc_code": 1, "upi_vpa": 1},
+        {"account_masked": 1, "ifsc_code": 1, "upi_vpa": 1, "dbt_verified": 1},
     )
     if payout_prof is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Artisan has not configured a verified Bank/IFSC or UPI payout profile yet.",
+            detail="Artisan has not configured a Bank/IFSC or UPI payout profile yet.",
+        )
+    if not bool(payout_prof.get("dbt_verified", False)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Artisan Bank/UPI profile is pending District Officer Bank KYC verification. Approve Bank KYC first.",
         )
 
     money = _compute_order_money(order)
@@ -684,19 +769,15 @@ async def release_dbt_payout_to_artisan(
     now = datetime.now(timezone.utc)
     pfms_utr = f"PFMS-TEST-{now.strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
 
-    # Mutually exclusive atomic settlement lock (handles legacy COD orders with missing payment_status safely)
-    pay_filter: Dict[str, Any] = (
-        {"$or": [{"payment_status": {"$in": ["paid", "simulated_test_paid", "pending_on_delivery"]}}, {"payment_status": None, "payment_mode": {"$in": ["cod", None]}}]}
-        if str(order.get("payment_mode") or "cod").lower() == "cod"
-        else {"payment_status": {"$in": ["paid", "simulated_test_paid"]}}
-    )
+    # Mutually exclusive atomic settlement lock: ONLY verified paid / sandbox_paid / cod_collected allowed
+    allowed_pay = ["paid", "cod_collected"] + (["simulated_test_paid"] if get_settings().sandbox_payments_enabled else [])
     updated = await db["orders"].find_one_and_update(
         {
             "_id": order_id,
             "district_id": district_id,
             "status": "delivered",
+            "payment_status": {"$in": allowed_pay},
             "settlement_status": {"$nin": ["settled", "refunded"]},
-            **pay_filter,
         },
         {
             "$set": {

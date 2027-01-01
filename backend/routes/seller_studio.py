@@ -543,6 +543,13 @@ async def update_seller_order_status(
         )
         update_fields["packing_seal_code"] = seal_code
         update_fields["packed_at"] = now
+    if payload.new_status == "shipped":
+        update_fields["shipped_at"] = now
+    if payload.new_status == "delivered":
+        update_fields["delivered_at"] = now
+        if str(order.get("payment_mode") or "cod").lower() == "cod" and str(order.get("payment_status") or "pending_on_delivery").lower() == "pending_on_delivery":
+            update_fields["payment_status"] = "cod_collected"
+            update_fields["cod_collected_at"] = now
 
     updated = await db["orders"].find_one_and_update(
         {"_id": order_id, "artisan_id": artisan_id, "status": current_status, "payment_status": {"$ne": "pending_payment"}},

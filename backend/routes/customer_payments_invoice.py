@@ -57,9 +57,10 @@ def _set_no_cache_headers(response: Response) -> None:
 
 
 def _derive_domain_key(purpose: bytes) -> bytes:
-    """Derives a domain-separated 32-byte HMAC key from JWT_SECRET (never hardcoded)."""
-    secret = get_settings().JWT_SECRET.encode("utf-8")
-    return hmac.new(secret, purpose, hashlib.sha256).digest()
+    """Derives a domain-separated 32-byte HMAC key from dedicated PAYMENT_HMAC_KEY (falls back to JWT_SECRET)."""
+    settings = get_settings()
+    raw = str(getattr(settings, "PAYMENT_HMAC_KEY", "") or "").strip() or settings.JWT_SECRET
+    return hmac.new(raw.encode("utf-8"), purpose, hashlib.sha256).digest()
 
 
 def _safe_decimal(val: Any, default: str = "0") -> Decimal:
@@ -258,6 +259,13 @@ async def create_payment_intent(
             **money,
         }
 
+    # Fail-closed sandbox gate: block *_test payment intents when ALLOW_SANDBOX_PAYMENTS is disabled (or live Razorpay is active)
+    if payload.payment_mode in ("gpay_upi_test", "upi_test", "razorpay_test") and not get_settings().sandbox_payments_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sandbox test payment modes are disabled in live production mode.",
+        )
+
     # Online Payment (Google Pay / UPI Test / Razorpay Test): Atlas M0 DoS cap (<= 3 active intents/order)
     active_count = await db["payment_intents"].count_documents(
         {
@@ -409,6 +417,11 @@ async def confirm_payment_intent(
 
     # Optional live Razorpay HMAC verification ONLY if intent has a server-bound razorpay_order_id (prevents cross-order swap/replay)
     razorpay_secret = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+    if not get_settings().sandbox_payments_enabled and not (payload.razorpay_order_id and payload.razorpay_payment_id and payload.razorpay_signature):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sandbox test payment confirmation is disabled in live production mode.",
+        )
     final_status = "simulated_test_paid"
     payment_ref = f"TEST_{str(intent['payment_mode']).upper()}_{uuid.uuid4().hex[:10].upper()}"
 
