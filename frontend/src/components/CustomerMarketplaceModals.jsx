@@ -15,6 +15,7 @@ import {
   Trash2,
   User,
   X,
+  BadgeCheck,
   Loader2,
   Star,
   Truck,
@@ -134,6 +135,7 @@ export default function CustomerMarketplaceModals({
   setReviewComment,
   submittingReview,
   handleSubmitReview,
+  productsSectionRef,
 }) {
   const [actionBox, setActionBox] = useState(null); // { orderId, type: "cancel" | "return", reason: "" }
   return (
@@ -909,41 +911,71 @@ export default function CustomerMarketplaceModals({
       )}
 
       {/* ==================== DISTRICT STORY MODAL (LIVE FROM 75 DISTRICTS) ==================== */}
-      {activeStory && (
-        <div
-          onClick={() => setActiveStory(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-        >
+      {activeStory && (() => {
+        const storyName =
+          lang === "hi" && activeStory.name_hi
+            ? activeStory.name_hi
+            : activeStory.name_en || activeStory.name || activeStory.district_id;
+        const storyProduct =
+          lang === "hi" && activeStory.odop_product_hi
+            ? activeStory.odop_product_hi
+            : activeStory.odop_product_en || activeStory.odop_product || "Heritage ODOP Craft";
+        const storyGiTags = Array.isArray(activeStory.gi_tags)
+          ? activeStory.gi_tags.filter(Boolean)
+          : activeStory.gi_tag
+          ? [activeStory.gi_tag]
+          : [];
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl bg-[#0d192e] border border-cyan-400/40 p-5 space-y-3"
+            onClick={() => setActiveStory(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
           >
-            <div className="flex items-center justify-between">
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">
-                {activeStory.district_id} • ODOP Story
-              </span>
-              <button type="button" onClick={() => setActiveStory(null)} className="text-slate-400 hover:text-white">
-                <X className="w-4 h-4" />
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl bg-[#0d192e] border border-cyan-400/40 p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">
+                  {activeStory.district_id} • ODOP Story
+                </span>
+                <button type="button" onClick={() => setActiveStory(null)} className="text-slate-400 hover:text-white">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <h3 className="text-xl font-bold text-white">{storyName}</h3>
+              <p className="text-sm font-semibold text-amber-300">{storyProduct}</p>
+              {activeStory.craft_category && (
+                <div className="text-xs text-slate-300">Category: {activeStory.craft_category}</div>
+              )}
+              {storyGiTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {storyGiTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35"
+                    >
+                      <BadgeCheck className="w-3 h-3" /> {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setDistrictFilter(activeStory.district_id);
+                  setActiveStory(null);
+                  if (productsSectionRef?.current) {
+                    productsSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-xs"
+              >
+                Show Live Crafts from {storyName}
               </button>
             </div>
-            <h3 className="text-xl font-bold text-white">{activeStory.name}</h3>
-            <p className="text-sm font-semibold text-amber-300">{activeStory.odop_product}</p>
-            {activeStory.gi_tag && (
-              <div className="text-xs text-emerald-300">GI Tag: {activeStory.gi_tag}</div>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setDistrictFilter(activeStory.district_id);
-                setActiveStory(null);
-              }}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-xs"
-            >
-              Show Live Crafts from {activeStory.name}
-            </button>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ==================== B2B FAIR BULK ORDER MODAL ==================== */}
       {bulkModalOpen && (
@@ -969,7 +1001,7 @@ export default function CustomerMarketplaceModals({
               >
                 {districts.map((d) => (
                   <option key={d.district_id} value={d.district_id}>
-                    {d.name} ({d.district_id})
+                    {lang === "hi" && d.name_hi ? d.name_hi : d.name_en || d.name} ({d.district_id})
                   </option>
                 ))}
               </select>
