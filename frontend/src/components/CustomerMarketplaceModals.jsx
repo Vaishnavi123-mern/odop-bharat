@@ -433,6 +433,38 @@ export default function CustomerMarketplaceModals({
                                 : String(ord.payment_status).replace(/_/g, " ")}
                             </span>
                           )}
+                          {(() => {
+                            const rawEs = String(ord.escrow_status || ord.settlement_status || "").toLowerCase();
+                            const isPaidOnline = ord.payment_status === "simulated_test_paid" || ord.payment_status === "paid";
+                            const es = ["escrow_held", "eligible_for_payout", "settled", "refunded"].includes(rawEs)
+                              ? rawEs
+                              : isPaidOnline
+                              ? "escrow_held"
+                              : "";
+                            if (!es) return null;
+                            const badgeCls =
+                              es === "refunded"
+                                ? "bg-sky-500/15 text-sky-300 border-sky-400/40"
+                                : es === "settled"
+                                ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/40"
+                                : "bg-cyan-500/15 text-cyan-200 border-cyan-400/40";
+                            const label =
+                              es === "refunded"
+                                ? `Refund Approved${ord.refund_ref ? ` • ${ord.refund_ref}` : ""}`
+                                : es === "settled"
+                                ? `0% Fee DBT Settled${ord.pfms_utr ? ` • ${ord.pfms_utr}` : ""}`
+                                : es === "eligible_for_payout"
+                                ? "Delivered • DBT Payout Ready"
+                                : "Govt Escrow Protected";
+                            return (
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls}`}
+                              >
+                                <ShieldCheck className="w-3 h-3" />
+                                {label}
+                              </span>
+                            );
+                          })()}
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {ord.payment_status === "pending_payment" &&

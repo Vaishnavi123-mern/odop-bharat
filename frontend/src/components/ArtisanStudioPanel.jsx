@@ -40,6 +40,7 @@ import { formatInr, safeImageUrl, sanitizeTextInput } from "../utils/security";
 import EncryptedChatPanel from "./EncryptedChatPanel";
 import SubsidyAndAadhaarPanel from "./SubsidyAndAadhaarPanel";
 import OdopLiveVoiceOrb from "./OdopLiveVoiceOrb";
+import SellerPayoutAndSupportPanel, { SellerGstInvoiceModal } from "./SellerPayoutAndSupportPanel";
 
 const EMPTY_ARRAY = Object.freeze([]);
 const ALLOWED_LOCAL_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -357,6 +358,22 @@ export default function ArtisanStudioPanel({
   const [sellerSummary, setSellerSummary] = useState(null);
   const [certificates, setCertificates] = useState([]);
   const [orderBusyId, setOrderBusyId] = useState(null);
+  const [activeGstInvoice, setActiveGstInvoice] = useState(null);
+  const [gstInvoiceBusyId, setGstInvoiceBusyId] = useState(null);
+
+  const handleOpenGstInvoice = async (orderId) => {
+    if (!orderId || gstInvoiceBusyId) return;
+    setGstInvoiceBusyId(orderId);
+    setError("");
+    try {
+      const data = await api.getOrderInvoice(orderId);
+      setActiveGstInvoice(data);
+    } catch (err) {
+      setError(err.message || "Could not load GST tax invoice.");
+    } finally {
+      setGstInvoiceBusyId(null);
+    }
+  };
   const [editingProduct, setEditingProduct] = useState(null);
   const [editPrice, setEditPrice] = useState("");
   const [editStock, setEditStock] = useState("10");
@@ -2214,6 +2231,8 @@ export default function ArtisanStudioPanel({
                 </div>
               )}
 
+              <SellerPayoutAndSupportPanel mode="ledger" user={user} onOpenGstInvoice={handleOpenGstInvoice} />
+
               {directOrders.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="text-xs font-bold uppercase tracking-wider text-sky-300">
@@ -2264,12 +2283,22 @@ export default function ArtisanStudioPanel({
                                 <Truck className="w-3.5 h-3.5" /> {isRowBusy ? "Updating..." : nextStep.label}
                               </button>
                             )}
+                            {oid && (
+                              <button
+                                type="button"
+                                disabled={gstInvoiceBusyId === oid}
+                                onClick={() => handleOpenGstInvoice(oid)}
+                                className="py-1.5 px-3 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 text-xs font-semibold flex items-center gap-1 disabled:opacity-50"
+                              >
+                                <Printer className="w-3.5 h-3.5" /> {gstInvoiceBusyId === oid ? "Loading..." : "GST Invoice"}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handlePrintOrderInvoice(o)}
                               className="py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-sky-400/30 text-sky-100 text-xs font-semibold flex items-center gap-1"
                             >
-                              <Printer className="w-3.5 h-3.5" /> Invoice
+                              <Printer className="w-3.5 h-3.5" /> Packing Slip
                             </button>
                           </div>
                         </div>
@@ -2364,9 +2393,11 @@ export default function ArtisanStudioPanel({
                 </div>
                 <p>
                   District Code: <strong className="text-amber-300">{user.district_id || "UP"}</strong>
-                  {sellerDistrictObj?.name_en ? ` (${sellerDistrictObj.name_en})` : ""} • GI Batch Approvals, Re-KYC Notices, aur Seller Help Tickets backend connect hone par yahin live sync honge.
+                  {sellerDistrictObj?.name_en ? ` (${sellerDistrictObj.name_en})` : ""} • Live GI Batch Approvals, District Sarkari Notices, aur Direct Officer Help Tickets yahin sync hote hain.
                 </p>
               </div>
+
+              <SellerPayoutAndSupportPanel mode="support" user={user} />
             </div>
           )}
 
@@ -2575,6 +2606,8 @@ export default function ArtisanStudioPanel({
           </form>
         </div>
       )}
+
+      <SellerGstInvoiceModal invoice={activeGstInvoice} onClose={() => setActiveGstInvoice(null)} />
 
             {/* Futuristic 3D Holographic Voice-First AI Assistant (Safe UI Context Only — Zero PII) */}
       <OdopLiveVoiceOrb

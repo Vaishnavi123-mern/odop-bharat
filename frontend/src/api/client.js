@@ -300,4 +300,67 @@ export const api = Object.freeze({
     }),
   getOrderInvoice: (orderId) =>
     apiRequest(`/api/customer/orders/${requireValidId(orderId, "order ID")}/invoice`, { auth: true }),
+
+  // Phase 4: GI QR Passport Revoke + Seller Payout Profile & Ledger + Officer Escrow/DBT/Disputes + Support/Notices
+  revokePassport: (passportId, reason) =>
+    apiRequest(`/api/verifier/passports/${requireValidId(passportId, "passport ID")}/revoke`, {
+      method: "POST",
+      body: { reason },
+      auth: true,
+      idempotent: true,
+    }),
+  getSellerPayoutProfile: () =>
+    apiRequest("/api/seller/payout-profile", { auth: true }),
+  saveSellerPayoutProfile: (payload) =>
+    apiRequest("/api/seller/payout-profile", {
+      method: "PUT",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  getSellerEarningsLedger: () =>
+    apiRequest("/api/seller/earnings-ledger", { auth: true }),
+  getOfficerGovernanceSummary: () =>
+    apiRequest("/api/officer/governance/summary", { auth: true }),
+  listOfficerEscrowQueue: () =>
+    apiRequest("/api/officer/escrow/queue", { auth: true }),
+  releaseOfficerDbtPayout: (orderId, payload) =>
+    apiRequest(`/api/officer/escrow/${requireValidId(orderId, "order ID")}/release-dbt`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  resolveOfficerDispute: (orderId, payload) =>
+    apiRequest(`/api/officer/disputes/${requireValidId(orderId, "order ID")}/resolve`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  listSupportTickets: () =>
+    apiRequest("/api/support/tickets", { auth: true }),
+  createSupportTicket: (payload) =>
+    apiRequest("/api/support/tickets", {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  replySupportTicket: (ticketId, payload) =>
+    apiRequest(`/api/support/tickets/${requireValidId(ticketId, "ticket ID")}/reply`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  listDistrictNotices: () =>
+    apiRequest("/api/support/notices", { auth: true }),
+  createDistrictNotice: (payload) =>
+    apiRequest("/api/support/notices", {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
 });
