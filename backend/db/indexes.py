@@ -3,6 +3,7 @@ from pymongo import ASCENDING, DESCENDING
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from db.customer_indexes import ensure_customer_indexes
 from db.payment_indexes import ensure_payment_indexes
+from db.escrow_indexes import ensure_escrow_indexes
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
@@ -152,5 +153,6 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
     # 20-23. Customer extensions (user_addresses, user_carts, user_wishlists, product_reviews)
     await ensure_customer_indexes(db)
     await ensure_payment_indexes(db)
+    await ensure_escrow_indexes(db)
 
-    return {"collections_indexed": 24, "status": "ok"}
+    return {"collections_indexed": 27, "status": "ok"}

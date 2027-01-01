@@ -209,6 +209,12 @@ async def list_my_orders(
                 "shipping_city": d.get("shipping_city"),
                 "shipping_country": d.get("shipping_country"),
                 "status": d.get("status"),
+                "payment_mode": d.get("payment_mode"),
+                "payment_status": d.get("payment_status"),
+                "escrow_status": d.get("escrow_status"),
+                "settlement_status": d.get("settlement_status"),
+                "pfms_utr": d.get("pfms_utr"),
+                "refund_ref": d.get("refund_ref"),
                 "created_at": created.isoformat() if isinstance(created, datetime) else str(created or ""),
             }
         )

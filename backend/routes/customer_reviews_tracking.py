@@ -220,8 +220,12 @@ async def get_order_tracking(
         "courier_awb": order.get("courier_awb"),
         "shipping_city": order.get("shipping_city"),
         "shipping_country": order.get("shipping_country"),
-        "can_cancel": current_status in ("confirmed_pending_dispatch", "packed"),
-        "can_return": current_status == "delivered",
+        "escrow_status": order.get("escrow_status") or order.get("settlement_status") or ("eligible_for_payout" if current_status == "delivered" else "escrow_held"),
+        "settlement_status": order.get("settlement_status"),
+        "pfms_utr": order.get("pfms_utr"),
+        "refund_ref": order.get("refund_ref"),
+        "can_cancel": current_status in ("confirmed_pending_dispatch", "packed") and str(order.get("settlement_status") or "") not in ("settled", "refunded"),
+        "can_return": current_status == "delivered" and str(order.get("settlement_status") or "") not in ("settled", "refunded") and order.get("dispute_resolved_at") is None,
         "timeline": timeline,
     }
 
@@ -243,10 +247,12 @@ async def cancel_my_order(
             "_id": order_id,
             "buyer_user_id": uid,
             "status": {"$in": ["confirmed_pending_dispatch", "packed"]},
+            "settlement_status": {"$nin": ["settled", "refunded"]},
         },
         {
             "$set": {
                 "status": "cancelled",
+                "escrow_status": "cancelled",
                 "cancel_reason": payload.reason,
                 "cancelled_at": now,
                 "updated_at": now,
@@ -267,11 +273,11 @@ async def cancel_my_order(
     # Mark paid / test-paid orders for explicit refund tracking (no silent lost-money state)
     await db["orders"].update_one(
         {"_id": order_id, "buyer_user_id": uid, "payment_status": "paid"},
-        {"$set": {"payment_status": "refund_pending", "refund_requested_at": now}},
+        {"$set": {"payment_status": "refund_pending", "escrow_status": "disputed", "refund_requested_at": now}},
     )
     await db["orders"].update_one(
         {"_id": order_id, "buyer_user_id": uid, "payment_status": "simulated_test_paid"},
-        {"$set": {"payment_status": "test_refund_pending", "refund_requested_at": now}},
+        {"$set": {"payment_status": "test_refund_pending", "escrow_status": "disputed", "refund_requested_at": now}},
     )
 
     await append_audit_event(
@@ -299,6 +305,18 @@ async def request_order_return(
     if order is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
 
+    if str(order.get("settlement_status") or "") in ("settled", "refunded"):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Order settlement is already finalized (DBT settled or refunded); return is closed.",
+        )
+
+    if order.get("dispute_resolved_at") is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A District Officer has already resolved the dispute for this order.",
+        )
+
     if order.get("status") != "delivered":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -316,10 +334,17 @@ async def request_order_return(
             )
 
     res = await db["orders"].update_one(
-        {"_id": order_id, "buyer_user_id": uid, "status": "delivered"},
+        {
+            "_id": order_id,
+            "buyer_user_id": uid,
+            "status": "delivered",
+            "settlement_status": {"$nin": ["settled", "refunded"]},
+            "dispute_resolved_at": {"$exists": False},
+        },
         {
             "$set": {
                 "status": "return_requested",
+                "escrow_status": "disputed",
                 "return_reason": payload.reason,
                 "return_requested_at": now,
                 "updated_at": now,
