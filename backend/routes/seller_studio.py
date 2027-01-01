@@ -507,6 +507,12 @@ async def update_seller_order_status(
             detail="Order not found or you do not have permission to update it.",
         )
 
+    if str(order.get("payment_status") or "") == "pending_payment":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot pack or ship an order while online payment is still pending.",
+        )
+
     current_status = str(order.get("status") or "confirmed_pending_dispatch")
     allowed_next = _ALLOWED_ORDER_TRANSITIONS.get(current_status, set())
     if payload.new_status not in allowed_next:
@@ -539,7 +545,7 @@ async def update_seller_order_status(
         update_fields["packed_at"] = now
 
     updated = await db["orders"].find_one_and_update(
-        {"_id": order_id, "artisan_id": artisan_id, "status": current_status},
+        {"_id": order_id, "artisan_id": artisan_id, "status": current_status, "payment_status": {"$ne": "pending_payment"}},
         {"$set": update_fields},
         return_document=ReturnDocument.AFTER,
     )

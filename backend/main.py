@@ -17,6 +17,7 @@ from routes import (
     batches,
     commerce,
     customer_cart,
+    customer_payments_invoice,
     customer_profile,
     customer_reviews_tracking,
     device_appeals,
@@ -141,3 +142,4 @@ app.include_router(seller_studio.router)
 app.include_router(customer_profile.router)
 app.include_router(customer_cart.router)
 app.include_router(customer_reviews_tracking.router)
+app.include_router(customer_payments_invoice.router)

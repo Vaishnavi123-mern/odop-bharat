@@ -122,6 +122,7 @@ async def create_verified_review(
             "buyer_user_id": uid,
             "product_id": product_id,
             "status": {"$nin": ["cancelled", "rejected"]},
+            "payment_status": {"$ne": "pending_payment"},
         },
         {"_id": 1},
     )
@@ -179,7 +180,7 @@ async def get_order_tracking(
     if role == "buyer" and str(order.get("buyer_user_id")) != uid:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this order.")
     if role == "artisan":
-        artisan = await db["artisans"].find_one({"user_id": user["_id"]}, {"_id": 1})
+        artisan = await db["artisans"].find_one({"user_id": uid}, {"_id": 1})
         if artisan is None or str(order.get("artisan_id")) != str(artisan["_id"]):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this order.")
 
@@ -257,6 +258,21 @@ async def cancel_my_order(
             status_code=status.HTTP_409_CONFLICT,
             detail="Order cannot be cancelled (not found, not owned by you, or already shipped/cancelled).",
         )
+
+    # Invalidate any open payment intents so a cancelled order can never be confirmed later
+    await db["payment_intents"].update_many(
+        {"order_id": order_id, "buyer_user_id": uid, "used": False},
+        {"$set": {"used": True, "used_at": now, "invalidated_reason": "order_cancelled"}},
+    )
+    # Mark paid / test-paid orders for explicit refund tracking (no silent lost-money state)
+    await db["orders"].update_one(
+        {"_id": order_id, "buyer_user_id": uid, "payment_status": "paid"},
+        {"$set": {"payment_status": "refund_pending", "refund_requested_at": now}},
+    )
+    await db["orders"].update_one(
+        {"_id": order_id, "buyer_user_id": uid, "payment_status": "simulated_test_paid"},
+        {"$set": {"payment_status": "test_refund_pending", "refund_requested_at": now}},
+    )
 
     await append_audit_event(
         event_type="ORDER_CANCELLED_BY_BUYER",
