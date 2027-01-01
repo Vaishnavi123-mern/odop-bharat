@@ -27,10 +27,11 @@ export function setUnauthorizedHandler(fn) {
 }
 
 function requireValidId(rawId, label) {
-  if (typeof rawId !== "string" || !rawId.trim()) {
+  const clean = typeof rawId === "string" ? rawId.trim() : "";
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(clean)) {
     throw new Error(`Invalid ${label}.`);
   }
-  return encodeURIComponent(rawId.trim());
+  return encodeURIComponent(clean);
 }
 
 async function apiRequest(
@@ -281,4 +282,22 @@ export const api = Object.freeze({
       auth: true,
       idempotent: true,
     }),
+
+  // Hardened Checkout Payments (COD + Google Pay / UPI + Razorpay Test) & CSP-Safe GST Tax Invoice
+  createPaymentIntent: (payload) =>
+    apiRequest("/api/customer/payments/intent", {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  confirmPaymentIntent: (payload) =>
+    apiRequest("/api/customer/payments/confirm", {
+      method: "POST",
+      body: payload,
+      auth: true,
+      idempotent: true,
+    }),
+  getOrderInvoice: (orderId) =>
+    apiRequest(`/api/customer/orders/${requireValidId(orderId, "order ID")}/invoice`, { auth: true }),
 });

@@ -254,6 +254,12 @@ export default function CustomerMarketplaceDashboard({
   const [checkoutCountry, setCheckoutCountry] = useState("India");
   const [checkoutNotes, setCheckoutNotes] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [checkoutPaymentMode, setCheckoutPaymentMode] = useState("cod"); // "cod" | "gpay_upi_test" | "razorpay_test"
+  const [checkoutUpiVpa, setCheckoutUpiVpa] = useState("");
+  const [pendingPaymentIntents, setPendingPaymentIntents] = useState([]);
+  const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const [activeInvoice, setActiveInvoice] = useState(null);
+  const [invoiceLoadingId, setInvoiceLoadingId] = useState("");
 
   // New Address Form
   const [newAddrLabel, setNewAddrLabel] = useState("Home");
@@ -408,6 +414,11 @@ export default function CustomerMarketplaceDashboard({
     setWishlistIds(sanitizeWishlistList(safeStorageGet(window.localStorage, `odop_wishlist_${userScope}`, [])));
     setSavedAddresses(sanitizeAddressList(safeStorageGet(window.sessionStorage, `odop_addresses_${userScope}`, [])));
     setAvatarPreview(safeAvatarDataUrl(safeStorageGet(window.sessionStorage, `odop_avatar_${userScope}`, "")));
+    setPendingPaymentIntents([]);
+    setActiveInvoice(null);
+    setCheckoutUpiVpa("");
+    setCheckoutPaymentMode("cod");
+    setTrackingByOrder({});
   }, [userScope]);
 
   useEffect(() => {
@@ -596,6 +607,7 @@ export default function CustomerMarketplaceDashboard({
         setActiveStory(null);
         setCraftAiOpen(false);
         setWishlistModalOpen(false);
+        setActiveInvoice(null);
       }
     };
     const onClickOutside = (e) => {
@@ -732,7 +744,7 @@ export default function CustomerMarketplaceDashboard({
     }
   };
 
-  // ==================== LIVE BACKEND CHECKOUT (POST /api/orders/direct) ====================
+  // ==================== LIVE BACKEND CHECKOUT + HARDENED PAYMENT INTENTS ====================
   const handleCheckoutAll = async (e) => {
     e.preventDefault();
     if (placingOrder) return;
@@ -754,31 +766,66 @@ export default function CustomerMarketplaceDashboard({
       return;
     }
     const cleanNotes = sanitizeTextInput(checkoutNotes, 300) || undefined;
+    const cleanUpiVpa = sanitizeTextInput(checkoutUpiVpa, 100).trim();
+    if (checkoutPaymentMode === "gpay_upi_test" && cleanUpiVpa) {
+      const vpaOk = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9]{2,32}$/.test(cleanUpiVpa);
+      if (!vpaOk) {
+        notify("Enter a valid UPI ID (e.g. yourname@okaxis) or leave it blank.", "amber");
+        return;
+      }
+    }
 
     setPlacingOrder(true);
     let succeededCount = 0;
+    const createdIntents = [];
     try {
       for (const item of cartDetails) {
         const minQty = Math.max(1, Math.floor(Number(item.product.min_order_qty || 1)));
         const safeQty = Math.min(500, Math.max(minQty, Math.floor(Number(item.qty || 1))));
-        await api.createDirectOrder({
+        // Keep POST /api/orders/direct payload 100% strict (extra="forbid" compatible)
+        const created = await api.createDirectOrder({
           product_id: item.product.product_id,
           quantity: safeQty,
           shipping_city: cleanCity,
           shipping_country: cleanCountry,
           notes: cleanNotes,
         });
-        // Immediately remove succeeded item so a later item failure NEVER double-orders this item
         succeededCount += 1;
         setCart((prev) => prev.filter((c) => c.product_id !== item.product.product_id));
         api.removeCustomerCartItem(item.product.product_id).catch(() => {});
+
+        const createdOrderId = created?.order_id || created?.id;
+        if (createdOrderId) {
+          const intentPayload = {
+            order_id: createdOrderId,
+            payment_mode: checkoutPaymentMode,
+          };
+          if (checkoutPaymentMode === "gpay_upi_test" && cleanUpiVpa) {
+            intentPayload.upi_vpa = cleanUpiVpa;
+          }
+          const intentRes = await api.createPaymentIntent(intentPayload);
+          if (intentRes?.requires_confirmation && intentRes?.intent_id) {
+            createdIntents.push({
+              ...intentRes,
+              product_title: item.product.title_en,
+              upi_vpa: cleanUpiVpa || undefined,
+            });
+          }
+        }
       }
+
       setCartOpen(false);
       await fetchLiveOrders();
-      setOrdersModalOpen(true);
-      notify(`${succeededCount} live order(s) placed! Track status below.`, "emerald");
+      if (createdIntents.length > 0) {
+        setPendingPaymentIntents(createdIntents);
+        notify(`Order created! Complete ${checkoutPaymentMode === "gpay_upi_test" ? "Google Pay / UPI" : "Razorpay"} test payment.`, "cyan");
+      } else {
+        setOrdersModalOpen(true);
+        notify(`${succeededCount} COD order(s) placed! Pay on delivery & download GST Invoice.`, "emerald");
+      }
     } catch (err) {
       if (succeededCount > 0) await fetchLiveOrders();
+      if (createdIntents.length > 0) setPendingPaymentIntents(createdIntents);
       if (String(err.message || "").toLowerCase().includes("aadhaar kyc")) {
         setCartOpen(false);
         setProfileTab("kyc");
@@ -788,6 +835,66 @@ export default function CustomerMarketplaceDashboard({
       notify(prefix + (err.message || "Checkout failed."), "rose");
     } finally {
       setPlacingOrder(false);
+    }
+  };
+
+  const handleConfirmPendingPayments = async () => {
+    if (confirmingPayment || pendingPaymentIntents.length === 0) return;
+    setConfirmingPayment(true);
+    let confirmedCount = 0;
+    try {
+      for (const intent of pendingPaymentIntents) {
+        const payload = {
+          intent_id: intent.intent_id,
+          order_id: intent.order_id,
+          signature: intent.signature,
+        };
+        if (intent.upi_vpa) payload.upi_vpa = intent.upi_vpa;
+        await api.confirmPaymentIntent(payload);
+        confirmedCount += 1;
+        // Immediately drop confirmed intent to prevent accidental replay
+        setPendingPaymentIntents((prev) => prev.filter((it) => it.intent_id !== intent.intent_id));
+      }
+      await fetchLiveOrders();
+      setOrdersModalOpen(true);
+      notify(`${confirmedCount} payment(s) verified (Test Mode)! GST Invoice ready.`, "emerald");
+    } catch (err) {
+      if (confirmedCount > 0) await fetchLiveOrders();
+      notify(err.message || "Payment verification failed.", "rose");
+    } finally {
+      setConfirmingPayment(false);
+    }
+  };
+
+  const handleOpenInvoice = async (orderId) => {
+    if (!orderId || invoiceLoadingId) return;
+    setInvoiceLoadingId(orderId);
+    try {
+      const inv = await api.getOrderInvoice(orderId);
+      setActiveInvoice(inv);
+    } catch (err) {
+      notify(err.message || "Could not load GST Tax Invoice.", "rose");
+    } finally {
+      setInvoiceLoadingId("");
+    }
+  };
+
+  const handleResumeOrderPayment = async (ord) => {
+    if (!ord?.order_id || confirmingPayment) return;
+    const mode = ["gpay_upi_test", "upi_test", "razorpay_test"].includes(ord.payment_mode)
+      ? ord.payment_mode
+      : "gpay_upi_test";
+    try {
+      const intentRes = await api.createPaymentIntent({
+        order_id: ord.order_id,
+        payment_mode: mode,
+      });
+      if (intentRes?.requires_confirmation && intentRes?.intent_id) {
+        setOrdersModalOpen(false);
+        setPendingPaymentIntents([{ ...intentRes, product_title: ord.product_title }]);
+      }
+    } catch (err) {
+      notify(err.message || "Could not start payment for this order.", "rose");
     }
   };
 
@@ -2045,7 +2152,9 @@ export default function CustomerMarketplaceDashboard({
         Boolean(activeStory) ||
         bulkModalOpen ||
         wishlistModalOpen ||
-        craftAiOpen) && (
+        craftAiOpen ||
+        pendingPaymentIntents.length > 0 ||
+        Boolean(activeInvoice)) && (
         <ErrorBoundary>
           <Suspense
             fallback={
@@ -2167,6 +2276,19 @@ export default function CustomerMarketplaceDashboard({
             submittingReview={submittingReview}
             handleSubmitReview={handleSubmitReview}
             productsSectionRef={productsSectionRef}
+            checkoutPaymentMode={checkoutPaymentMode}
+            setCheckoutPaymentMode={setCheckoutPaymentMode}
+            checkoutUpiVpa={checkoutUpiVpa}
+            setCheckoutUpiVpa={setCheckoutUpiVpa}
+            pendingPaymentIntents={pendingPaymentIntents}
+            setPendingPaymentIntents={setPendingPaymentIntents}
+            confirmingPayment={confirmingPayment}
+            handleConfirmPendingPayments={handleConfirmPendingPayments}
+            activeInvoice={activeInvoice}
+            setActiveInvoice={setActiveInvoice}
+            invoiceLoadingId={invoiceLoadingId}
+            handleOpenInvoice={handleOpenInvoice}
+            handleResumeOrderPayment={handleResumeOrderPayment}
             />
           </Suspense>
         </ErrorBoundary>
