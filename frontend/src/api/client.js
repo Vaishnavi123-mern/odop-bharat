@@ -225,6 +225,11 @@ export const api = Object.freeze({
     fd.append("file", file);
     return apiRequest("/api/customer/avatar", { method: "POST", body: fd, auth: true });
   },
+  uploadSellerProductImage: (file) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return apiRequest("/api/seller/products/upload-image", { method: "POST", body: fd, auth: true });
+  },
   deleteCustomerAvatar: () => apiRequest("/api/customer/avatar", { method: "DELETE", auth: true }),
   listCustomerAddresses: () => apiRequest("/api/customer/addresses", { auth: true }),
   createCustomerAddress: (payload) =>

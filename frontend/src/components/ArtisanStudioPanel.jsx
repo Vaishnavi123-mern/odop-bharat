@@ -44,7 +44,7 @@ import SellerPayoutAndSupportPanel, { SellerGstInvoiceModal } from "./SellerPayo
 
 const EMPTY_ARRAY = Object.freeze([]);
 const ALLOWED_LOCAL_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_LOCAL_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB strict preview cap
+const MAX_LOCAL_IMAGE_BYTES = 6 * 1024 * 1024; // 6 MB phone camera photo cap (compressed to WebP on server)
 const MAX_PRICE_INR = 1000000;
 const MIN_PRICE_INR = 50;
 const MAX_MIN_QTY = 500;
@@ -343,6 +343,7 @@ export default function ArtisanStudioPanel({
   const [photoUrl, setPhotoUrl] = useState("");
   const [localPreviewUrl, setLocalPreviewUrl] = useState("");
   const [localPhotoError, setLocalPhotoError] = useState("");
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [previewImgFailed, setPreviewImgFailed] = useState(false);
 
   const [titleEn, setTitleEn] = useState("");
@@ -815,7 +816,7 @@ export default function ArtisanStudioPanel({
         return;
       }
       if (file.size <= 0 || file.size > MAX_LOCAL_IMAGE_BYTES) {
-        setLocalPhotoError("Photo must be between 1 byte and 2 MB.");
+        setLocalPhotoError("Photo must be between 1 byte and 6 MB.");
         return;
       }
       const magicOk = await hasValidImageMagicBytes(file);
@@ -827,6 +828,24 @@ export default function ArtisanStudioPanel({
       const objUrl = URL.createObjectURL(file);
       setLocalPreviewUrl(objUrl);
       setPreviewImgFailed(false);
+
+      // Upload directly to backend (EXIF-stripped WebP -> Cloudinary CDN / MongoDB Media HTTPS URL)
+      setUploadingPhoto(true);
+      try {
+        const res = await api.uploadSellerProductImage(file);
+        if (photoSelectSeqRef.current !== mySeq) return;
+        if (res?.image_url) {
+          setPhotoUrl(res.image_url);
+          setPreviewImgFailed(false);
+        } else {
+          setLocalPhotoError("Upload completed without an image URL. Please retry or paste an HTTPS link.");
+        }
+      } catch (err) {
+        if (photoSelectSeqRef.current !== mySeq) return;
+        setLocalPhotoError(err?.message || "Photo upload failed. Please try again or paste an HTTPS URL.");
+      } finally {
+        if (photoSelectSeqRef.current === mySeq) setUploadingPhoto(false);
+      }
     } finally {
       inputEl.value = "";
     }
@@ -871,6 +890,10 @@ export default function ArtisanStudioPanel({
   const handlePublish = async (e) => {
     if (e) e.preventDefault();
     if (inFlightRef.current) return;
+    if (uploadingPhoto) {
+      setError("Please wait a moment — your craft photo is still uploading.");
+      return;
+    }
     setError("");
     setPublishMsg("");
 
@@ -1919,7 +1942,7 @@ export default function ArtisanStudioPanel({
                   <div className="sm:col-span-2 space-y-2">
                     <label className="text-xs text-sky-100/90 font-medium flex items-center gap-1.5">
                       <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
-                      Product Photo (Public HTTPS Link + Magic-Byte Verified Local Preview)
+                      Product Photo (Direct Upload up to 6 MB or Public HTTPS Link)
                     </label>
                     <div className="flex flex-wrap items-center gap-2.5">
                       <input
@@ -1927,29 +1950,39 @@ export default function ArtisanStudioPanel({
                         maxLength={500}
                         value={photoUrl}
                         onChange={(e) => setPhotoUrl(e.target.value)}
-                        placeholder="https://images.unsplash.com/..."
+                        placeholder="Auto-filled on upload, or paste https://..."
                         className="flex-1 min-w-[220px] px-3 py-2.5 rounded-xl bg-[#061332] border border-sky-400/30 text-sm text-white"
                       />
-                      <label className="cursor-pointer px-3.5 py-2.5 rounded-xl odop-nav-pill text-xs font-bold text-slate-100 flex items-center gap-1.5">
+                      <label
+                        className={`cursor-pointer px-3.5 py-2.5 rounded-xl odop-nav-pill text-xs font-bold text-slate-100 flex items-center gap-1.5 ${
+                          uploadingPhoto ? "opacity-60 pointer-events-none" : ""
+                        }`}
+                      >
                         <Upload className="w-3.5 h-3.5 text-amber-300" />
-                        Preview Local Photo
+                        {uploadingPhoto ? "Uploading Photo..." : "Upload Craft Photo"}
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingPhoto}
                           onChange={handleLocalPhotoSelect}
                           className="hidden"
                         />
                       </label>
                     </div>
                     {localPhotoError && <div className="text-[11px] text-rose-300">{localPhotoError}</div>}
+                    {uploadingPhoto && (
+                      <div className="text-[11px] text-cyan-300">
+                        Optimizing &amp; uploading craft photo securely (EXIF-stripped WebP)...
+                      </div>
+                    )}
                     {photoUrl.trim() && !validatedPhoto && (
                       <div className="text-[11px] text-rose-300">
                         Blocked: Only public HTTPS image URLs on port 443 are allowed.
                       </div>
                     )}
-                    {localPreviewUrl && !validatedPhoto && (
-                      <div className="text-[11px] text-amber-300">
-                        Local photo preview active (JPEG/PNG/WebP magic-bytes verified). Paste an HTTPS URL to publish live.
+                    {!uploadingPhoto && validatedPhoto && localPreviewUrl && (
+                      <div className="text-[11px] text-emerald-300">
+                        Craft photo uploaded &amp; verified live! Click Publish to show this photo to all customers.
                       </div>
                     )}
                   </div>
