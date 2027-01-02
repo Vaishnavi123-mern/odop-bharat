@@ -164,7 +164,7 @@ async def pick_least_loaded_officer(db, district_id: str) -> Dict[str, Optional[
 def _diagnose_order_payout(order: Dict[str, Any], payout_profile: Optional[Dict[str, Any]]) -> Dict[str, str]:
     """Produces an Amazon/Flipkart-style plain-language payout & order diagnostic."""
     escrow = str(order.get("escrow_status") or "held_in_escrow")
-    o_status = str(order.get("order_status") or "placed")
+    o_status = str(order.get("status") or order.get("order_status") or "placed")
     p_mode = str(order.get("payment_mode") or "")
     p_status = str(order.get("payment_status") or "")
 
@@ -313,7 +313,7 @@ async def officer_universal_lookup(
                 "buyer_name": str(o.get("buyer_name") or "Customer"),
                 "artisan_id": aid,
                 "artisan_name": str(o.get("artisan_name") or "UP Artisan"),
-                "order_status": str(o.get("order_status") or "placed"),
+                "order_status": str(o.get("status") or o.get("order_status") or "placed"),
                 "payment_mode": str(o.get("payment_mode") or ""),
                 "payment_status": str(o.get("payment_status") or ""),
                 "escrow_status": str(o.get("escrow_status") or "held_in_escrow"),
@@ -456,11 +456,14 @@ async def support_ai_triage(
         flt: Dict[str, Any] = {"$or": [{"_id": oid_clean}, {"order_id": oid_clean}]}
         if role == "buyer":
             flt["buyer_user_id"] = uid
+            order_doc = await db["orders"].find_one(flt)
         else:
             artisan = await db["artisans"].find_one({"user_id": uid}, {"_id": 1})
             if artisan:
                 flt["artisan_id"] = str(artisan["_id"])
-        order_doc = await db["orders"].find_one(flt)
+                order_doc = await db["orders"].find_one(flt)
+            else:
+                order_doc = None
     else:
         if role == "buyer":
             order_doc = await db["orders"].find_one({"buyer_user_id": uid}, sort=[("created_at", DESCENDING)])
@@ -476,7 +479,7 @@ async def support_ai_triage(
         oid_display = str(order_doc.get("order_id") or order_doc["_id"])
         if role == "buyer":
             # Privacy isolation: buyers only see their own order/delivery/refund status (never artisan bank/KYC/PFMS UTR)
-            o_st = str(order_doc.get("order_status") or "placed")
+            o_st = str(order_doc.get("status") or order_doc.get("order_status") or "placed")
             p_st = str(order_doc.get("payment_status") or "pending")
             facts.append(f"Order {oid_display}: {o_st} | Payment: {p_st}")
             if any(k in q_lower for k in ("paisa", "payout", "payment", "money", "order", "track", "status", "delivery", "kahan")):
@@ -487,7 +490,7 @@ async def support_ai_triage(
         else:
             prof = await db["seller_payout_profiles"].find_one({"artisan_id": str(order_doc.get("artisan_id") or "")})
             diag = _diagnose_order_payout(order_doc, prof)
-            facts.append(f"Order {oid_display}: {order_doc.get('order_status')} | Payment: {order_doc.get('payment_status')} | Stage: {diag['stage']}")
+            facts.append(f"Order {oid_display}: {order_doc.get('status') or order_doc.get('order_status') or 'placed'} | Payment: {order_doc.get('payment_status')} | Stage: {diag['stage']}")
             if any(k in q_lower for k in ("paisa", "payout", "payment", "money", "bank", "dbt", "order", "track", "status", "delivery", "kahan")):
                 answer_parts.append(f"Order {oid_display} ({order_doc.get('product_title', 'ODOP Craft')}): {diag['reason']}")
 
