@@ -1,9 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Award,
   Camera,
   Check,
   CheckCircle2,
+  ChevronRight,
   MessageSquare,
+  Minus,
   PackageCheck,
   Plus,
   QrCode,
@@ -27,6 +30,9 @@ import {
   Smartphone,
   Wallet,
   Lock,
+  Zap,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { formatInr, safeImageUrl } from "../utils/security";
 
@@ -155,8 +161,29 @@ export default function CustomerMarketplaceModals({
   invoiceLoadingId = "",
   handleOpenInvoice,
   handleResumeOrderPayment,
+  handleOpenBulkForProduct,
 }) {
   const [actionBox, setActionBox] = useState(null); // { orderId, type: "cancel" | "return", reason: "" }
+  const [pdpImageIdx, setPdpImageIdx] = useState(0);
+  const [pdpImgError, setPdpImgError] = useState(false);
+  const [pdpFailedThumbs, setPdpFailedThumbs] = useState(() => new Set());
+  const [pdpZoom, setPdpZoom] = useState(false);
+  const [pdpQty, setPdpQty] = useState(1);
+  const [pdpChatOpen, setPdpChatOpen] = useState(false);
+
+  const activePdpProductId = quickViewProduct?.product_id || null;
+  const activePdpMinQty = Math.max(1, Number(quickViewProduct?.min_order_qty || 1));
+
+  useEffect(() => {
+    if (activePdpProductId) {
+      setPdpImageIdx(0);
+      setPdpImgError(false);
+      setPdpFailedThumbs(new Set());
+      setPdpZoom(false);
+      setPdpQty(activePdpMinQty);
+      setPdpChatOpen(false);
+    }
+  }, [activePdpProductId, activePdpMinQty]);
   return (
     <>
       {/* ==================== CART & LIVE CHECKOUT DRAWER ==================== */}
@@ -909,157 +936,524 @@ export default function CustomerMarketplaceModals({
         </div>
       )}
 
-      {/* ==================== PRODUCT QUICK VIEW + ARTISAN CHAT MODAL ==================== */}
-      {quickViewProduct && (
-        <div
-          onClick={() => setQuickViewProduct(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-        >
+      {/* ==================== 3-COLUMN FULL PRODUCT DETAIL VIEW (PDP) + ARTISAN CHAT ==================== */}
+      {quickViewProduct && (() => {
+        const pdpImages = (Array.isArray(quickViewProduct.image_urls) ? quickViewProduct.image_urls : [])
+          .map((u) => safeImageUrl(u))
+          .filter(Boolean);
+        const activeImg = pdpImages[pdpImageIdx] || pdpImages[0] || "";
+        const matchedDistrict = (districts || []).find((d) => d.district_id === quickViewProduct.district_id);
+        const districtLabel = matchedDistrict
+          ? lang === "hi" && matchedDistrict.name_hi
+            ? matchedDistrict.name_hi
+            : matchedDistrict.name_en || matchedDistrict.name || quickViewProduct.district_id
+          : quickViewProduct.district_id || "Uttar Pradesh";
+        const pdpTitle =
+          lang === "hi" && quickViewProduct.title_hi ? quickViewProduct.title_hi : quickViewProduct.title_en;
+        const pdpDesc =
+          lang === "hi" && quickViewProduct.description_hi
+            ? quickViewProduct.description_hi
+            : quickViewProduct.description_en;
+        const minQty = Math.max(1, Number(quickViewProduct.min_order_qty || 1));
+        const unitPrice = Number(quickViewProduct.unit_price_inr || 0);
+        const lineTotal = unitPrice * pdpQty;
+        const hasStockInfo = quickViewProduct.stock_qty !== undefined && quickViewProduct.stock_qty !== null;
+        const stockCount = hasStockInfo ? Math.max(0, Math.floor(Number(quickViewProduct.stock_qty))) : 500;
+        const inStock = !hasStockInfo || stockCount > 0;
+        const maxQty = hasStockInfo ? Math.min(500, Math.max(minQty, stockCount)) : 500;
+        const giTagName = quickViewProduct.gi_tag_name || quickViewProduct.gi_tag || "";
+        const giLabel =
+          giTagName ||
+          (Array.isArray(matchedDistrict?.gi_tags) && matchedDistrict.gi_tags[0]) ||
+          "UP ODOP Verified";
+
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-[#0d192e] border border-cyan-400/35 overflow-hidden"
+            onClick={() => setQuickViewProduct(null)}
+            className="fixed inset-0 z-50 bg-[#030814]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
           >
-            <div className="relative h-52 bg-[#081020] flex items-center justify-center">
-              {safeImageUrl(quickViewProduct.image_urls?.[0]) ? (
-                <img
-                  src={safeImageUrl(quickViewProduct.image_urls?.[0])}
-                  alt={quickViewProduct.title_en}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Sparkles className="w-10 h-10 text-cyan-400/40" />
-              )}
-              <button
-                type="button"
-                onClick={() => setQuickViewProduct(null)}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/60 text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <div>
-                <h3 className="font-bold text-lg text-white">
-                  {lang === "hi" && quickViewProduct.title_hi ? quickViewProduct.title_hi : quickViewProduct.title_en}
-                </h3>
-                <p className="text-xs text-cyan-300 mt-0.5">
-                  By {quickViewProduct.artisan_name} • {quickViewProduct.district_id} • {quickViewProduct.craft_category}
-                </p>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {lang === "hi" && quickViewProduct.description_hi
-                  ? quickViewProduct.description_hi
-                  : quickViewProduct.description_en}
-              </p>
-              <div className="text-2xl font-extrabold text-amber-400">
-                {formatInr(quickViewProduct.unit_price_inr)}
-              </div>
-
-              {/* Direct 13-Language Artisan Chat Starter */}
-              <div className="flex gap-2 pt-1">
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={chatMsg}
-                  onChange={(e) => setChatMsg(e.target.value)}
-                  placeholder="Message artisan directly (auto-translated in 13 languages)..."
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
-                />
-                <button
-                  type="button"
-                  disabled={startingChat}
-                  onClick={() => handleStartArtisanChat(quickViewProduct)}
-                  className="px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-xs font-bold inline-flex items-center gap-1"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>{startingChat ? "..." : "Chat"}</span>
-                </button>
-              </div>
-
-              {/* Verified Buyer Reviews (GET/POST /api/products/{id}/reviews) */}
-              <div className="pt-2 border-t border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                    <span>
-                      Verified Buyer Reviews{" "}
-                      {quickViewReviews?.review_count > 0
-                        ? `(${quickViewReviews.avg_rating} ★ • ${quickViewReviews.review_count})`
-                        : "(No reviews yet)"}
-                    </span>
-                  </div>
-                  {loadingReviews && <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-6xl max-h-[94vh] rounded-2xl sm:rounded-3xl bg-[#071122] border border-cyan-400/40 shadow-[0_0_55px_rgba(34,211,238,0.18)] flex flex-col overflow-hidden my-auto"
+            >
+              {/* Sticky Top Breadcrumb & Close Bar */}
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-[#0a162b]/95 border-b border-slate-800/90">
+                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-400 min-w-0 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setQuickViewProduct(null)}
+                    className="hover:text-cyan-300 transition shrink-0"
+                  >
+                    Home
+                  </button>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span className="text-slate-300 truncate max-w-[110px] sm:max-w-none">{districtLabel}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0 hidden sm:inline" />
+                  <span className="text-slate-300 truncate hidden sm:inline">
+                    {quickViewProduct.craft_category || "ODOP Craft"}
+                  </span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <span className="text-cyan-300 font-medium truncate">{pdpTitle}</span>
                 </div>
-                {quickViewReviews?.reviews?.length > 0 && (
-                  <div className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
-                    {quickViewReviews.reviews.slice(0, 5).map((rev, rIdx) => (
-                      <div key={rev.review_id || rIdx} className="p-2 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-cyan-200">{rev.buyer_name || "Verified Buyer"}</span>
-                          <span className="text-amber-400 font-bold">{"★".repeat(Math.max(1, Math.min(5, Number(rev.rating || 5))))}</span>
-                        </div>
-                        <p className="text-slate-300 mt-0.5">{rev.comment}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {user?.role === "buyer" && (
-                  <form onSubmit={handleSubmitReview} className="flex gap-1.5 items-center">
-                    <select
-                      value={reviewRating}
-                      onChange={(e) => setReviewRating(Number(e.target.value))}
-                      className="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-amber-300 font-bold"
-                    >
-                      {[5, 4, 3, 2, 1].map((n) => (
-                        <option key={n} value={n}>{n} ★</option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      maxLength={600}
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      placeholder="Write a verified review (for delivered orders)..."
-                      className="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                    />
-                    <button
-                      type="submit"
-                      disabled={submittingReview}
-                      className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-bold disabled:opacity-50"
-                    >
-                      {submittingReview ? "..." : "Post"}
-                    </button>
-                  </form>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setQuickViewProduct(null)}
+                  aria-label="Close product details"
+                  className="shrink-0 p-1.5 rounded-full bg-slate-900/90 border border-slate-700 hover:border-cyan-400/60 text-slate-300 hover:text-white transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    addToCart(quickViewProduct);
-                    setQuickViewProduct(null);
-                  }}
-                  className="py-2.5 rounded-xl bg-[#0c1d32] border border-sky-400/50 text-sky-300 font-semibold text-sm"
-                >
-                  Add to Cart
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    addToCart(quickViewProduct);
-                    setQuickViewProduct(null);
-                    setCartOpen(true);
-                  }}
-                  className="py-2.5 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-sm"
-                >
-                  Buy Now
-                </button>
+              {/* Scrollable 3-Column PDP Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 overscroll-contain">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+                  {/* ==================== COLUMN 1: PRODUCT STUDIO GALLERY (5 cols) ==================== */}
+                  <div className="lg:col-span-5 flex flex-col-reverse sm:flex-row gap-3">
+                    {pdpImages.length > 1 && (
+                      <div className="flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:max-h-[420px] no-scrollbar shrink-0">
+                        {pdpImages.map((imgUrl, idx) => {
+                          if (pdpFailedThumbs.has(idx)) return null;
+                          return (
+                            <button
+                              key={imgUrl + idx}
+                              type="button"
+                              onClick={() => {
+                                setPdpImageIdx(idx);
+                                setPdpImgError(false);
+                                setPdpZoom(false);
+                              }}
+                              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 shrink-0 bg-[#081224] transition ${
+                                idx === pdpImageIdx
+                                  ? "border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.45)]"
+                                  : "border-slate-800 hover:border-slate-600 opacity-75 hover:opacity-100"
+                              }`}
+                            >
+                              <img
+                                src={imgUrl}
+                                alt={`${pdpTitle} view ${idx + 1}`}
+                                referrerPolicy="no-referrer"
+                                onError={() =>
+                                  setPdpFailedThumbs((prev) => {
+                                    const next = new Set(prev);
+                                    next.add(idx);
+                                    return next;
+                                  })
+                                }
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="flex-1 space-y-3">
+                      <div className="relative aspect-square sm:aspect-[4/3] lg:aspect-square rounded-2xl bg-gradient-to-b from-[#0b1b33] via-[#071326] to-[#050c19] border border-cyan-400/30 shadow-[0_0_30px_rgba(34,211,238,0.12)] overflow-hidden flex items-center justify-center">
+                        {activeImg && !pdpImgError ? (
+                          <img
+                            src={activeImg}
+                            alt={pdpTitle}
+                            referrerPolicy="no-referrer"
+                            onError={() => {
+                              setPdpImgError(true);
+                              setPdpZoom(false);
+                            }}
+                            onClick={() => setPdpZoom((z) => !z)}
+                            className={`w-full h-full object-cover transition-transform duration-300 ${
+                              pdpZoom ? "scale-125 cursor-zoom-out" : "scale-100 cursor-zoom-in"
+                            }`}
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-2 text-cyan-400/40">
+                            <Sparkles className="w-12 h-12" />
+                            <span className="text-xs text-slate-500">Artisan Craft Showcase</span>
+                          </div>
+                        )}
+
+                        {activeImg && !pdpImgError && (
+                          <button
+                            type="button"
+                            onClick={() => setPdpZoom((z) => !z)}
+                            className="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-[#071224]/85 backdrop-blur border border-slate-700/80 hover:border-cyan-400/60 text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1.5 transition"
+                          >
+                            {pdpZoom ? <ZoomOut className="w-3.5 h-3.5 text-cyan-300" /> : <ZoomIn className="w-3.5 h-3.5 text-cyan-300" />}
+                            <span>{pdpZoom ? "Reset" : "Zoom"}</span>
+                          </button>
+                        )}
+
+                        <div className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-[#071224]/85 backdrop-blur border border-emerald-400/40 text-emerald-300 text-[10px] font-bold inline-flex items-center gap-1">
+                          <ShieldCheck className="w-3 h-3" />
+                          <span>{giTagName ? "GI Heritage Verified" : "ODOP UP Authentic"}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* ==================== COLUMN 2: CRAFT IDENTITY, DETAILS & REVIEWS (4 cols) ==================== */}
+                  <div className="lg:col-span-4 space-y-4">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-emerald-300 text-[10.5px] font-bold tracking-wider uppercase">
+                        <BadgeCheck className="w-3.5 h-3.5" />
+                        <span>
+                          {giTagName ? "GI VERIFIED" : "ODOP VERIFIED"} • {districtLabel}
+                        </span>
+                      </span>
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-white leading-tight mt-2.5">
+                        {pdpTitle}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
+                        {quickViewReviews?.review_count > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-amber-400 font-bold">
+                            <span>{quickViewReviews.avg_rating}</span>
+                            <Star className="w-3.5 h-3.5 fill-amber-400" />
+                            <span className="text-slate-400 font-normal">
+                              ({quickViewReviews.review_count} verified {quickViewReviews.review_count === 1 ? "review" : "reviews"})
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">New Verified ODOP Listing</span>
+                        )}
+                        <span className="text-slate-600">•</span>
+                        <span className="inline-flex items-center gap-1 text-cyan-300 font-medium">
+                          <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Direct Artisan Provenance</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Price Block */}
+                    <div className="p-3.5 rounded-2xl bg-[#0b182e]/90 border border-slate-800/90 space-y-1">
+                      <div className="flex items-baseline gap-2.5 flex-wrap">
+                        <span className="text-3xl font-extrabold text-[#f5b942] tracking-tight">
+                          {formatInr(unitPrice)}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold">
+                          0% MIDDLEMEN
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Inclusive of 5% GST • Govt Escrow & Direct Artisan DBT Payout
+                      </p>
+                      {minQty > 1 && (
+                        <p className="text-[11px] text-cyan-300 font-semibold pt-0.5">
+                          Minimum Order Quantity: {minQty} units
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Craft Highlights */}
+                    <div className="space-y-2 text-xs text-slate-200">
+                      <div className="flex items-start gap-2">
+                        <Award className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <span>
+                          {quickViewProduct.gi_tag
+                            ? `Authentic GI Certified Craft (${giTagName})`
+                            : `Authentic ${districtLabel} ODOP Heritage Craft`}
+                        </span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <PackageCheck className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                        <span>Handcrafted directly by {quickViewProduct.artisan_name || "UP Registered Artisan"}</span>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <QrCode className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>Includes Official Cryptographic QR Heritage Passport</span>
+                      </div>
+                    </div>
+
+                    {/* About This Craft */}
+                    <div className="space-y-1.5">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                        About This Craft
+                      </h4>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        {pdpDesc ||
+                          `Handcrafted heritage ${quickViewProduct.craft_category || "ODOP"} piece from ${districtLabel}, Uttar Pradesh. Verified under the One District One Product initiative with full provenance tracking.`}
+                      </p>
+                    </div>
+
+                    {/* 3 Metadata Cards */}
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="p-2.5 rounded-xl bg-[#0a162b] border border-slate-800">
+                        <div className="text-[10px] text-slate-400">District</div>
+                        <div className="text-xs font-bold text-white truncate mt-0.5" title={districtLabel}>
+                          {districtLabel}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#0a162b] border border-slate-800">
+                        <div className="text-[10px] text-slate-400">Category</div>
+                        <div
+                          className="text-xs font-bold text-cyan-300 truncate mt-0.5"
+                          title={quickViewProduct.craft_category}
+                        >
+                          {quickViewProduct.craft_category || "ODOP Craft"}
+                        </div>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-[#0a162b] border border-slate-800">
+                        <div className="text-[10px] text-slate-400">GI Registry</div>
+                        <div className="text-xs font-bold text-amber-300 truncate mt-0.5" title={giLabel}>
+                          {giLabel}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Verified Buyer Reviews (Live MongoDB GET/POST /api/products/{id}/reviews) */}
+                    <div className="pt-3 border-t border-slate-800 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                          <span>
+                            Verified Buyer Reviews{" "}
+                            {quickViewReviews?.review_count > 0
+                              ? `(${quickViewReviews.avg_rating} ★ • ${quickViewReviews.review_count})`
+                              : "(No reviews yet)"}
+                          </span>
+                        </div>
+                        {loadingReviews && <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />}
+                      </div>
+
+                      {quickViewReviews?.reviews?.length > 0 && (
+                        <div className="space-y-1.5 max-h-32 overflow-y-auto pr-1">
+                          {quickViewReviews.reviews.slice(0, 5).map((rev, rIdx) => (
+                            <div
+                              key={rev.review_id || rIdx}
+                              className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px]"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold text-cyan-200">{rev.buyer_name || "Verified Buyer"}</span>
+                                <span className="text-amber-400 font-bold">
+                                  {"★".repeat(Math.max(1, Math.min(5, Number(rev.rating || 5))))}
+                                </span>
+                              </div>
+                              <p className="text-slate-300 mt-0.5">{rev.comment}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {user?.role === "buyer" && (
+                        <form onSubmit={handleSubmitReview} className="flex gap-1.5 items-center">
+                          <select
+                            value={reviewRating}
+                            onChange={(e) => setReviewRating(Number(e.target.value))}
+                            className="px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-amber-300 font-bold"
+                          >
+                            {[5, 4, 3, 2, 1].map((n) => (
+                              <option key={n} value={n}>
+                                {n} ★
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            maxLength={600}
+                            value={reviewComment}
+                            onChange={(e) => setReviewComment(e.target.value)}
+                            placeholder="Write a verified review (for delivered orders)..."
+                            className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                          />
+                          <button
+                            type="submit"
+                            disabled={submittingReview}
+                            className="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-bold disabled:opacity-50 shrink-0"
+                          >
+                            {submittingReview ? "..." : "Post"}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ==================== COLUMN 3: GLOWING CYAN BUY & TRUST BOX (3 cols) ==================== */}
+                  <div className="lg:col-span-3">
+                    <div className="rounded-2xl bg-[#0a162b]/95 border border-cyan-400/50 shadow-[0_0_28px_rgba(34,211,238,0.16)] p-4 space-y-4 lg:sticky lg:top-0">
+                      {/* Verified Artisan Seller Header */}
+                      <div className="pb-3 border-b border-slate-800/90 space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-sm text-white">
+                            {quickViewProduct.artisan_name || "UP ODOP Artisan"}
+                          </span>
+                          <BadgeCheck className="w-4 h-4 text-cyan-400 shrink-0" />
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[11px] text-cyan-300 font-medium">
+                          <span>Verified Seller</span>
+                          <span className="text-slate-600">•</span>
+                          <span className="text-slate-400">{districtLabel}, UP</span>
+                        </div>
+                        <div className="text-[11px] text-emerald-300/90 flex items-center gap-1 pt-0.5">
+                          <Lock className="w-3 h-3" />
+                          <span>Protected by UP Govt Escrow</span>
+                        </div>
+                      </div>
+
+                      {/* Stock Status */}
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            inStock ? "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" : "bg-rose-400"
+                          }`}
+                        />
+                        <span className={inStock ? "text-emerald-300" : "text-rose-300"}>
+                          {inStock ? "In Stock — Ships Direct from Artisan" : "Currently Out of Stock"}
+                        </span>
+                      </div>
+
+                      {/* Quantity Selector */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-300">Quantity:</span>
+                          <div className="inline-flex items-center rounded-xl bg-[#071122] border border-slate-700 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => setPdpQty((q) => Math.max(minQty, q - 1))}
+                              disabled={pdpQty <= minQty}
+                              aria-label="Decrease quantity"
+                              className="px-2.5 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="px-3.5 py-1.5 text-xs font-extrabold text-white min-w-[36px] text-center">
+                              {pdpQty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setPdpQty((q) => Math.min(maxQty, q + 1))}
+                              disabled={!inStock || pdpQty >= maxQty}
+                              aria-label="Increase quantity"
+                              className="px-2.5 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-40 transition"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        {pdpQty > 1 && (
+                          <div className="flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Subtotal ({pdpQty} units)</span>
+                            <span className="text-amber-300 font-bold">{formatInr(lineTotal)}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Bulk B2B 48h Quote Trigger */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (handleOpenBulkForProduct) {
+                            handleOpenBulkForProduct(quickViewProduct);
+                          } else {
+                            setQuickViewProduct(null);
+                            setBulkModalOpen(true);
+                          }
+                        }}
+                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#071224] border border-slate-800 hover:border-cyan-400/50 text-left transition group"
+                      >
+                        <div>
+                          <div className="text-xs font-semibold text-white group-hover:text-cyan-300 transition">
+                            Bulk B2B 48h Quote
+                          </div>
+                          <div className="text-[10px] text-slate-400">Fair artisan cluster split</div>
+                        </div>
+                        <span className="w-9 h-5 rounded-full bg-cyan-500/25 border border-cyan-400/50 flex items-center justify-end px-0.5">
+                          <span className="w-3.5 h-3.5 rounded-full bg-cyan-300 shadow" />
+                        </span>
+                      </button>
+
+                      {/* Primary CTAs */}
+                      <div className="space-y-2.5 pt-1">
+                        <button
+                          type="button"
+                          disabled={!inStock}
+                          onClick={() => {
+                            addToCart(quickViewProduct, pdpQty);
+                            setQuickViewProduct(null);
+                          }}
+                          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#22d3ee] to-[#0ea5e9] hover:from-[#38bdf8] hover:to-[#0284c7] text-[#05101f] font-extrabold text-sm shadow-[0_0_20px_rgba(34,211,238,0.32)] inline-flex items-center justify-center gap-2 disabled:opacity-50 transition"
+                        >
+                          <ShoppingCart className="w-4 h-4" />
+                          <span>Add to Cart</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!inStock}
+                          onClick={() => {
+                            addToCart(quickViewProduct, pdpQty);
+                            setQuickViewProduct(null);
+                            setCartOpen(true);
+                          }}
+                          className="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#f7c14d] to-[#e0931d] hover:from-[#fbbf24] hover:to-[#d97706] text-[#09111f] font-extrabold text-sm shadow-[0_0_20px_rgba(245,185,66,0.32)] inline-flex items-center justify-center gap-2 disabled:opacity-50 transition"
+                        >
+                          <Zap className="w-4 h-4 fill-current" />
+                          <span>Buy Now</span>
+                        </button>
+                      </div>
+
+                      {/* Expandable 13-Language Artisan Chat */}
+                      <div className="space-y-2">
+                        <button
+                          type="button"
+                          onClick={() => setPdpChatOpen((open) => !open)}
+                          className="w-full py-2.5 px-3 rounded-xl bg-emerald-500/10 border border-emerald-400/45 hover:bg-emerald-500/20 text-emerald-200 font-bold text-xs inline-flex items-center justify-center gap-2 transition"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                          <span>Chat with Artisan (13 Languages)</span>
+                        </button>
+
+                        {pdpChatOpen && (
+                          <div className="p-2.5 rounded-xl bg-[#071224] border border-emerald-400/35 space-y-2">
+                            <input
+                              type="text"
+                              maxLength={500}
+                              value={chatMsg}
+                              onChange={(e) => setChatMsg(e.target.value)}
+                              placeholder="Ask artisan about customization or delivery..."
+                              className="w-full px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
+                            />
+                            <button
+                              type="button"
+                              disabled={startingChat}
+                              onClick={() => handleStartArtisanChat(quickViewProduct)}
+                              className="w-full py-1.5 rounded-lg bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>{startingChat ? "Sending..." : "Send Auto-Translated Message"}</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Cryptographic QR Passport Ready Card */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickViewProduct(null);
+                          setQrModalOpen(true);
+                        }}
+                        className="w-full p-3 rounded-xl bg-[#071224] border border-slate-800 hover:border-cyan-400/55 flex items-center justify-between gap-2 text-left transition group"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-bold text-white leading-tight group-hover:text-cyan-300 transition">
+                              Cryptographic QR Passport Ready
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">Verify SHA-256 provenance →</div>
+                          </div>
+                        </div>
+                        <div className="w-10 h-10 rounded-lg bg-white/95 p-1 flex items-center justify-center shrink-0">
+                          <QrCode className="w-full h-full text-slate-950" />
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ==================== DISTRICT STORY MODAL (LIVE FROM 75 DISTRICTS) ==================== */}
       {activeStory && (() => {

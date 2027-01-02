@@ -245,6 +245,7 @@ export default function CustomerMarketplaceDashboard({
   const [profileTab, setProfileTab] = useState("settings"); // "settings" | "addresses" | "kyc"
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [failedStoryIds, setFailedStoryIds] = useState(() => new Set());
   const [activeStory, setActiveStory] = useState(null);
   const [craftAiOpen, setCraftAiOpen] = useState(false);
   const [wishlistModalOpen, setWishlistModalOpen] = useState(false);
@@ -317,6 +318,10 @@ export default function CustomerMarketplaceDashboard({
   const toastTimerRef = useRef(null);
   const recognitionRef = useRef(null);
   const isMountedRef = useRef(true);
+  const cartRef = useRef(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
   const [isListening, setIsListening] = useState(false);
 
   const notify = useCallback((text, tone = "cyan") => {
@@ -386,6 +391,34 @@ export default function CustomerMarketplaceDashboard({
     () => new Set(districts.filter((d) => d.low_export_focus).map((d) => d.district_id)),
     [districts]
   );
+
+  // Auto-live District Craft Stories: binds real MongoDB product photos & prioritizes districts with live crafts
+  const districtStoryItems = useMemo(() => {
+    const coverByDistrict = new Map();
+    const countByDistrict = new Map();
+    for (const p of products || []) {
+      const did = p?.district_id;
+      if (!did) continue;
+      countByDistrict.set(did, (countByDistrict.get(did) || 0) + 1);
+      if (!coverByDistrict.has(did)) {
+        const img = safeImageUrl(p?.image_urls?.[0]);
+        if (img) coverByDistrict.set(did, img);
+      }
+    }
+    const enriched = districts.map((d) => ({
+      ...d,
+      _coverImage: coverByDistrict.get(d.district_id) || "",
+      _liveCount: countByDistrict.get(d.district_id) || 0,
+    }));
+    enriched.sort((a, b) => {
+      const aHasImg = a._coverImage ? 1 : 0;
+      const bHasImg = b._coverImage ? 1 : 0;
+      if (aHasImg !== bHasImg) return bHasImg - aHasImg;
+      if (a._liveCount !== b._liveCount) return b._liveCount - a._liveCount;
+      return 0;
+    });
+    return enriched;
+  }, [districts, products]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -695,23 +728,44 @@ export default function CustomerMarketplaceDashboard({
     [cartDetails]
   );
 
-  const addToCart = (product) => {
+  const addToCart = (product, customQty = null) => {
     const minQty = Math.max(1, Number(product.min_order_qty || 1));
-    let nextQty = minQty;
-    setCart((prev) => {
-      const idx = prev.findIndex((x) => x.product_id === product.product_id);
-      if (idx > -1) {
-        const next = [...prev];
-        nextQty = Math.min(500, next[idx].qty + 1);
-        next[idx] = { ...next[idx], qty: nextQty };
-        return next;
-      }
-      return [...prev, { product_id: product.product_id, qty: minQty, snapshot: product }];
-    });
+    const hasStockInfo = product.stock_qty !== undefined && product.stock_qty !== null;
+    const maxQty = hasStockInfo
+      ? Math.min(500, Math.max(0, Math.floor(Number(product.stock_qty))))
+      : 500;
+    if (hasStockInfo && maxQty <= 0) {
+      notify(`"${product.title_en}" is currently out of stock.`, "amber");
+      return;
+    }
+    const clampedMax = Math.max(minQty, maxQty);
+    const parsedCustom =
+      customQty !== null && Number.isFinite(Number(customQty))
+        ? Math.max(minQty, Math.min(clampedMax, Math.floor(Number(customQty))))
+        : null;
+    const prevCart = cartRef.current || cart;
+    const idx = prevCart.findIndex((x) => x.product_id === product.product_id);
+    const nextQty =
+      idx > -1
+        ? Math.min(clampedMax, prevCart[idx].qty + (parsedCustom ?? 1))
+        : parsedCustom ?? minQty;
+    const nextCart =
+      idx > -1
+        ? prevCart.map((x, i) => (i === idx ? { ...x, qty: nextQty } : x))
+        : [...prevCart, { product_id: product.product_id, qty: nextQty, snapshot: product }];
+    cartRef.current = nextCart;
+    setCart(nextCart);
     if (user?.role === "buyer") {
       api.upsertCustomerCartItem({ product_id: product.product_id, quantity: nextQty }).catch(() => {});
     }
-    notify(`Added "${product.title_en}" to cart`, "emerald");
+    notify(`Added ${parsedCustom ? `${parsedCustom} × ` : ""}"${product.title_en}" to cart`, "emerald");
+  };
+
+  const handleOpenBulkForProduct = (product) => {
+    if (product?.district_id) setBulkDistrict(product.district_id);
+    if (product?.craft_category) setBulkCategory(product.craft_category);
+    setQuickViewProduct(null);
+    setBulkModalOpen(true);
   };
 
   const updateCartQty = (productId, delta) => {
@@ -1714,12 +1768,12 @@ export default function CustomerMarketplaceDashboard({
 
       {/* ==================== MAIN CONTENT (pb-28 prevents CraftAI overlap!) ==================== */}
       <main className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-7 pt-4 pb-28 space-y-4">
-        {/* LIVE 75-DISTRICT CRAFT STORIES STRIP */}
+        {/* LIVE 75-DISTRICT CRAFT STORIES STRIP (AUTO-POPULATED FROM LIVE MONGODB PHOTOS) */}
         <section className="flex items-center gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1">
           <button
             type="button"
-            onClick={() => districts[0] && setActiveStory(districts[0])}
-            className="shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-semibold text-slate-100 bg-[#0f2038]/90 border border-amber-400/45 shadow-[0_0_16px_rgba(52,203,230,0.12)]"
+            onClick={() => (districtStoryItems[0] || districts[0]) && setActiveStory(districtStoryItems[0] || districts[0])}
+            className="shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-semibold text-slate-100 bg-[#0f2038]/90 border border-amber-400/45 shadow-[0_0_16px_rgba(52,203,230,0.12)] hover:border-cyan-400/70 transition"
           >
             <span className="w-6 h-6 rounded-md bg-cyan-400/15 border border-cyan-400/45 flex items-center justify-center text-cyan-300">
               <Play className="w-3.5 h-3.5 fill-cyan-300" />
@@ -1728,32 +1782,68 @@ export default function CustomerMarketplaceDashboard({
           </button>
 
           <div className="flex items-center gap-3.5 sm:gap-4">
-            {districts.slice(0, 12).map((d, idx) => {
-              const ringClass =
-                idx % 3 === 0
-                  ? "from-cyan-400 to-sky-600"
-                  : idx % 3 === 1
-                  ? "from-amber-400 to-orange-600"
-                  : "from-slate-400 to-slate-600";
+            {districtStoryItems.slice(0, 12).map((d, idx) => {
+              const hasGi = (Array.isArray(d.gi_tags) && d.gi_tags.length > 0) || Boolean(d.gi_tag);
+              const showStoryImg = Boolean(d._coverImage) && !failedStoryIds.has(d.district_id);
+              const storyLabel = lang === "hi" && d.name_hi ? d.name_hi : d.name_en || d.name || d.district_id;
+              const ringClass = showStoryImg
+                ? idx % 2 === 0
+                  ? "from-cyan-400 via-sky-500 to-amber-400 shadow-[0_0_14px_rgba(34,211,238,0.28)]"
+                  : "from-amber-400 via-orange-500 to-cyan-400 shadow-[0_0_14px_rgba(245,185,66,0.24)]"
+                : idx % 3 === 0
+                ? "from-cyan-400 to-sky-600"
+                : idx % 3 === 1
+                ? "from-amber-400 to-orange-600"
+                : "from-slate-400 to-slate-600";
               return (
                 <button
                   key={d.district_id}
                   type="button"
                   onClick={() => setActiveStory(d)}
-                  className="group flex flex-col items-center gap-1 shrink-0"
+                  className="group flex flex-col items-center gap-1.5 shrink-0"
                 >
-                  <div className={`p-[2.5px] rounded-full bg-gradient-to-br ${ringClass} group-hover:scale-105 transition`}>
-                    <div className="w-[52px] h-[52px] sm:w-[56px] sm:h-[56px] rounded-full bg-[#0b162a] border-2 border-[#081022] flex flex-col items-center justify-center px-1 text-center">
-                      <span className="text-[10px] font-extrabold text-cyan-300 leading-none">
-                        {d.district_id.replace("UP-", "")}
-                      </span>
-                      <span className="text-[8.5px] text-amber-300/90 mt-0.5 truncate max-w-[44px]">
-                        {(Array.isArray(d.gi_tags) && d.gi_tags.length > 0) || d.gi_tag ? "GI" : "ODOP"}
-                      </span>
+                  <div className={`relative p-[2.5px] rounded-full bg-gradient-to-br ${ringClass} group-hover:scale-105 transition`}>
+                    <div className="w-[54px] h-[54px] sm:w-[58px] sm:h-[58px] rounded-full bg-[#0b162a] border-2 border-[#081022] overflow-hidden flex flex-col items-center justify-center text-center">
+                      {showStoryImg ? (
+                        <img
+                          src={d._coverImage}
+                          alt={storyLabel}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedStoryIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(d.district_id);
+                              return next;
+                            })
+                          }
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center px-1">
+                          <span className="text-[10px] font-extrabold text-cyan-300 leading-none">
+                            {d.district_id.replace("UP-", "")}
+                          </span>
+                          <span className="text-[8.5px] text-amber-300/90 mt-0.5 truncate max-w-[44px]">
+                            {hasGi ? "GI" : "ODOP"}
+                          </span>
+                        </div>
+                      )}
                     </div>
+                    {showStoryImg && (
+                      <span
+                        className={`absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full text-[8px] font-extrabold tracking-wide border shadow ${
+                          hasGi
+                            ? "bg-[#071426] border-amber-400/70 text-amber-300"
+                            : "bg-[#071426] border-cyan-400/70 text-cyan-300"
+                        }`}
+                      >
+                        {hasGi ? "GI" : "LIVE"}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[11px] font-medium text-slate-300 group-hover:text-cyan-300 max-w-[66px] truncate">
-                    {lang === "hi" && d.name_hi ? d.name_hi : d.name_en || d.name || d.district_id}
+                  <span className="text-[11px] font-medium text-slate-300 group-hover:text-cyan-300 max-w-[68px] truncate">
+                    {storyLabel}
                   </span>
                 </button>
               );
@@ -2289,6 +2379,7 @@ export default function CustomerMarketplaceDashboard({
             invoiceLoadingId={invoiceLoadingId}
             handleOpenInvoice={handleOpenInvoice}
             handleResumeOrderPayment={handleResumeOrderPayment}
+            handleOpenBulkForProduct={handleOpenBulkForProduct}
             />
           </Suspense>
         </ErrorBoundary>
