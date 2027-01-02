@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   Calculator,
   CheckCircle2,
+  ChevronDown,
   Compass,
   FileText,
   Home,
@@ -19,6 +20,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
 import { API_BASE_URL, api, setUnauthorizedHandler } from "./api/client";
@@ -81,11 +83,13 @@ export default function App() {
     if (saved?.role === "verifier") return "officer";
     return "home";
   });
-  const [officerSection, setOfficerSection] = useState("batches");
+  const [officerSection, setOfficerSection] = useState("console");
   const [officerTabCounts, setOfficerTabCounts] = useState({});
   const [authModalState, setAuthModalState] = useState(null); // { portal, lockPortal } | null
   const [infoModal, setInfoModal] = useState(null); // "about" | "contact" | null
   const [innerMobileNav, setInnerMobileNav] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
 
   const [districtsData, setDistrictsData] = useState(null);
   const [languages, setLanguages] = useState([]);
@@ -177,10 +181,11 @@ export default function App() {
     clearSession();
     setUser(null);
     setActiveChatId(null);
-    setOfficerSection("batches");
+    setOfficerSection("console");
     setOfficerTabCounts({});
     setActiveTab("home");
     setInnerMobileNav(false);
+    setProfileMenuOpen(false);
     if (isIdle) setIdleNotice(true);
   }, []);
 
@@ -211,8 +216,9 @@ export default function App() {
     setUnauthorizedHandler(() => {
       setUser(null);
       setActiveChatId(null);
-      setOfficerSection("batches");
+      setOfficerSection("console");
       setOfficerTabCounts({});
+      setProfileMenuOpen(false);
       setActiveTab("home");
     });
 
@@ -243,6 +249,24 @@ export default function App() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [infoModal]);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const onMouseDown = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   // 30-Minute Idle Auto-Logout Guard
   useEffect(() => {
@@ -283,6 +307,7 @@ export default function App() {
   ].filter((t) => t.visible);
 
   const officerNavTabs = [
+    { id: "console", label: "Officer Console", icon: Shield },
     { id: "batches", label: "GI & QR", icon: QrCode },
     { id: "escrow", label: "Escrow & DBT", icon: FileText },
     { id: "disputes", label: "Disputes", icon: MessageSquare },
@@ -300,7 +325,7 @@ export default function App() {
       onGuestBrowse={() => setActiveTab("market")}
       onAuthSuccess={(loggedInUser) => {
         setIdleNotice(false);
-        setOfficerSection("batches");
+        setOfficerSection("console");
         setOfficerTabCounts({});
         setUser(loggedInUser);
         if (loggedInUser.role === "verifier") setActiveTab("officer");
@@ -519,9 +544,11 @@ export default function App() {
   // 4. All Other Inner Pages (Marketplace, Buyer KYC, Buyer Chat, Officer Console)
   return (
     <div className="relative min-h-screen odop-hero-bg text-slate-100 flex flex-col overflow-x-hidden odop-no-scrollbar">
-      <header className="relative sticky top-0 z-40 bg-[#020818] border-b border-cyan-400/35 shadow-[0_6px_26px_rgba(0,0,0,0.75)] overflow-hidden shrink-0">
-        <BannerBgImage sources={["/images/header-banner.png", "/images/header-banner.jpg"]} />
-        <div className="pointer-events-none absolute inset-0 bg-[#020818]/25" />
+      <header className="sticky top-0 z-40 bg-[#020818] border-b border-cyan-400/35 shadow-[0_6px_26px_rgba(0,0,0,0.75)] shrink-0">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <BannerBgImage sources={["/images/header-banner.png", "/images/header-banner.jpg"]} />
+          <div className="absolute inset-0 bg-[#020818]/25" />
+        </div>
 
         <div className="relative z-10 w-full px-3 sm:px-5 lg:px-7 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 lg:gap-5 min-w-0">
@@ -529,7 +556,12 @@ export default function App() {
               type="button"
               onClick={() => {
                 setInnerMobileNav(false);
-                setActiveTab(isOfficer ? "officer" : "home");
+                if (isOfficer) {
+                  setActiveTab("officer");
+                  setOfficerSection("console");
+                } else {
+                  setActiveTab("home");
+                }
               }}
               className="flex items-center gap-2.5 text-left min-w-0 shrink-0"
             >
@@ -560,7 +592,7 @@ export default function App() {
                         key={t.id}
                         type="button"
                         onClick={() => setOfficerSection(t.id)}
-                        className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
+                        className={`px-2.5 xl:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
                           isActive ? "odop-cyan-pill-active" : "odop-nav-pill"
                         }`}
                       >
@@ -603,20 +635,61 @@ export default function App() {
 
           <div className="flex items-center gap-2 shrink-0">
             {user ? (
-              <div className="hidden sm:flex items-center gap-2">
-                <div className="text-right hidden xl:block drop-shadow">
-                  <div className="text-xs font-bold text-white">{user.full_name}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-amber-300">
-                    {user.role === "verifier" ? `Officer (${user.district_id})` : user.role}
-                  </div>
-                </div>
+              <div className="hidden sm:block relative" ref={profileMenuRef}>
                 <button
                   type="button"
-                  onClick={() => handleLogout(false)}
-                  className="px-3 py-1.5 rounded-full odop-nav-pill hover:!border-rose-400/70 hover:!text-rose-200 text-xs font-semibold flex items-center gap-1.5"
+                  onClick={() => setProfileMenuOpen((v) => !v)}
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-2.5 pl-3 pr-2 py-1 rounded-full bg-[#071534]/85 hover:bg-[#0b1f4a]/95 border border-sky-400/40 hover:border-cyan-300/75 transition shadow-[0_0_14px_rgba(56,189,248,0.22)]"
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Logout
+                  <div className="text-right hidden xl:block leading-tight">
+                    <div className="text-xs font-bold text-white max-w-[175px] truncate">{user.full_name}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      {user.role === "verifier" ? `Officer (${user.district_id})` : user.role}
+                    </div>
+                  </div>
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-700 border border-sky-200/70 flex items-center justify-center shadow-[0_0_12px_rgba(56,189,248,0.65)] shrink-0">
+                    <User className="w-4 h-4 text-white" />
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-sky-200 transition-transform ${profileMenuOpen ? "rotate-180" : ""}`}
+                  />
                 </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-[#06122e]/98 border border-sky-400/45 shadow-[0_18px_48px_rgba(2,6,23,0.88)] backdrop-blur-xl p-3 space-y-2.5 z-50"
+                  >
+                    <div className="flex items-center gap-2.5 pb-2.5 border-b border-sky-400/20">
+                      <span className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-700 border border-sky-200/70 flex items-center justify-center shrink-0">
+                        <User className="w-4 h-4 text-white" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">{user.full_name}</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300 truncate">
+                          {user.role === "verifier" ? `Officer (${user.district_id})` : user.role}
+                        </div>
+                        {user.email && (
+                          <div className="text-[10px] text-sky-200/80 truncate mt-0.5">{user.email}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/45 text-rose-100 text-xs font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-rose-300" /> Logout Securely
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <button

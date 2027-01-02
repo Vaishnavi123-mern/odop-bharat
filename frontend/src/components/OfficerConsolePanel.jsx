@@ -1303,7 +1303,7 @@ export default function OfficerConsolePanel({ user, activeSection, onSectionChan
       {/* ================================================================
           TAB 1: GI BATCH VERIFICATION QUEUE + REVOKE QR PASSPORT
           ================================================================ */}
-      {activeTab === "batches" && (
+      {(activeTab === "console" || activeTab === "batches") && (
         <div className="space-y-4">
           {/* Pending Batch Verification Queue Card */}
           <div className="odop-off-panel p-5 sm:p-6">
