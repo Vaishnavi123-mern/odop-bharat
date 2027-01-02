@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowUp,
@@ -17,14 +17,20 @@ import {
   MessageSquare,
   PieChart,
   QrCode,
+  Radio,
   RefreshCw,
+  Search,
   Send,
   Shield,
   ShieldAlert,
   ShieldCheck,
   Unlock,
+  Users,
+  Volume2,
+  VolumeX,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import { api } from "../api/client";
 import { formatInr, sanitizeTextInput } from "../utils/security";
@@ -36,6 +42,7 @@ const TABS = [
   { id: "disputes", label: "Disputes & Refunds", icon: MessageSquare },
   { id: "support", label: "Support & Notices", icon: Bell },
   { id: "appeals", label: "Device Appeals & Audit", icon: PieChart },
+  { id: "sentinel", label: "AI Security Sentinel", icon: Radio },
 ];
 
 /* ---------- Crisp Inline SVG Graphics (Zero Extra Network/Bundle Bloat) ---------- */
@@ -272,16 +279,69 @@ export default function OfficerConsolePanel({ user }) {
   const [noticeBody, setNoticeBody] = useState("");
   const [noticePriority, setNoticePriority] = useState("important");
 
+  // Phase 5: Universal Lookup, Team Workload, Voice Alert & 24/7 Security Sentinel
+  const [lookupQuery, setLookupQuery] = useState("");
+  const [lookupResult, setLookupResult] = useState(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [ticketScope, setTicketScope] = useState("all");
+  const [workload, setWorkload] = useState(null);
+  const [sentinelData, setSentinelData] = useState({
+    open_high_critical_count: 0,
+    contained_count: 0,
+    auto_shield_enabled: false,
+    incidents: [],
+  });
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceLang, setVoiceLang] = useState("hi-IN");
+  const seenIncidentIdsRef = useRef(new Set());
+
+  const speakAlert = useCallback(
+    (text, langOverride) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(String(text || "").slice(0, 260));
+        utter.lang = langOverride || voiceLang;
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // Ignore browser speech synthesis errors cleanly
+      }
+    },
+    [voiceLang]
+  );
+
+  const toggleVoiceAlerts = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    if (next) {
+      speakAlert(
+        voiceLang === "hi-IN"
+          ? "ODOP Bharat AI Security Sentinel voice alert active ho gaya hai."
+          : "ODOP Bharat AI Security Sentinel voice alerts are now active.",
+        voiceLang
+      );
+    } else if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // no-op
+      }
+    }
+  };
+
   const loadAll = useCallback(async () => {
     setBusy(true);
     try {
-      const [qRes, aRes, sRes, eRes, tRes, nRes] = await Promise.allSettled([
+      const [qRes, aRes, sRes, eRes, tRes, nRes, wRes, secRes] = await Promise.allSettled([
         api.listVerifierQueue(),
         api.listDeviceAppeals(),
         api.getOfficerGovernanceSummary(),
         api.listOfficerEscrowQueue(),
-        api.listSupportTickets(),
+        api.listSupportTickets(ticketScope),
         api.listDistrictNotices(),
+        api.getOfficerTeamWorkload(),
+        api.listSecurityIncidents(),
       ]);
       if (qRes.status === "fulfilled" && Array.isArray(qRes.value)) setQueue(qRes.value);
       if (aRes.status === "fulfilled" && Array.isArray(aRes.value)) setAppeals(aRes.value);
@@ -289,18 +349,27 @@ export default function OfficerConsolePanel({ user }) {
       if (eRes.status === "fulfilled" && Array.isArray(eRes.value)) setEscrowQueue(eRes.value);
       if (tRes.status === "fulfilled" && Array.isArray(tRes.value)) setTickets(tRes.value);
       if (nRes.status === "fulfilled" && Array.isArray(nRes.value)) setNotices(nRes.value);
+      if (wRes.status === "fulfilled" && wRes.value) setWorkload(wRes.value);
+      if (secRes.status === "fulfilled" && secRes.value) {
+        setSentinelData(secRes.value);
+        for (const inc of secRes.value.incidents || []) {
+          seenIncidentIdsRef.current.add(inc.incident_id);
+        }
+      }
 
-      const failed = [qRes, aRes, sRes, eRes, tRes, nRes].filter((r) => r.status === "rejected");
+      const failed = [qRes, aRes, sRes, eRes, tRes, nRes, wRes, secRes].filter((r) => r.status === "rejected");
       if (failed.length > 0) {
         const firstReason = failed[0]?.reason?.message || "Some district governance feeds failed to refresh.";
         setError(`${failed.length} feed(s) could not refresh: ${firstReason}`);
+      } else {
+        setError("");
       }
     } catch (err) {
       setError(err?.message || "Failed to load officer governance data.");
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [ticketScope]);
 
   useEffect(() => {
     if (user?.role === "verifier") loadAll();
@@ -314,6 +383,151 @@ export default function OfficerConsolePanel({ user }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pendingConfirm, busy]);
+
+  // Visibility-aware 18-second Sentinel polling (Atlas M0 friendly + Hindi/EN Voice Alert)
+  useEffect(() => {
+    if (user?.role !== "verifier") return undefined;
+    const pollSentinel = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      try {
+        const res = await api.listSecurityIncidents();
+        if (!res) return;
+        setSentinelData(res);
+        const freshHigh = (res.incidents || []).filter(
+          (i) => i.status === "open" && (i.severity === "HIGH" || i.severity === "CRITICAL") && !seenIncidentIdsRef.current.has(i.incident_id)
+        );
+        for (const inc of res.incidents || []) {
+          seenIncidentIdsRef.current.add(inc.incident_id);
+        }
+        if (freshHigh.length > 0 && voiceEnabled) {
+          const first = freshHigh[0];
+          const msg =
+            voiceLang === "hi-IN"
+              ? `Alert! ${user?.district_id || "district"} mein ${first.attack_type.replaceAll("_", " ")} detect hua hai. Kya main security lock laga doon?`
+              : `Security Alert! ${first.attack_type.replaceAll("_", " ")} detected in ${user?.district_id || "your district"}. Permission requested to contain and lock.`;
+          speakAlert(msg);
+        }
+      } catch {
+        // Silent background poll failure
+      }
+    };
+    const timer = window.setInterval(pollSentinel, 18000);
+    return () => window.clearInterval(timer);
+  }, [user?.role, user?.district_id, voiceEnabled, voiceLang, speakAlert]);
+
+  const handleUniversalLookup = async (e) => {
+    e.preventDefault();
+    const q = sanitizeTextInput(lookupQuery, 80);
+    if (q.length < 2) {
+      setError("Enter at least 2 characters (Order ID, Ticket ID, Email, or Artisan Name).");
+      return;
+    }
+    setLookupBusy(true);
+    setError("");
+    try {
+      const res = await api.officerLookup(q);
+      setLookupResult(res);
+    } catch (err) {
+      setError(err?.message || "Universal lookup failed.");
+    } finally {
+      setLookupBusy(false);
+    }
+  };
+
+  const handleToggleAvailability = async () => {
+    const current = workload?.my_availability_status || "available";
+    const next = current === "available" ? "on_leave" : "available";
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      const res = await api.updateOfficerAvailability({ availability_status: next });
+      setStatusMsg(
+        next === "on_leave"
+          ? `Status set to On Leave (${res.reassigned_tickets || 0} open ticket(s) auto-reassigned to active district officers).`
+          : "Status set to Available — you are now active in the district Round-Robin queue."
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || "Failed to update availability.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggleAutoShield = async () => {
+    const next = !(workload?.my_auto_shield_enabled ?? sentinelData?.auto_shield_enabled);
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      await api.updateOfficerAvailability({ auto_shield_enabled: next });
+      setStatusMsg(next ? "AI Auto-Shield Mode enabled for your district console." : "AI Auto-Shield Mode switched to Manual Permission mode.");
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || "Failed to update Auto-Shield mode.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleContainIncident = async (incidentId) => {
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      const res = await api.containSecurityIncident(incidentId, {
+        officer_remarks: "Verified threat via AI Security Sentinel; 4-lock containment granted by District Officer.",
+      });
+      setStatusMsg(`Threat ${incidentId} Contained: ${(res.containment_actions || []).join(" • ")}`);
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || "Containment failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleContainAllThreats = async () => {
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      const res = await api.containAllSecurityIncidents();
+      setStatusMsg(
+        `Auto-Fix Complete: ${res.contained_count || 0} active threat(s) contained${
+          res.skipped_self_lockout_guard ? ` (${res.skipped_self_lockout_guard} skipped by Self-Lockout Guard)` : ""
+        }.`
+      );
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || "Batch containment failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSimulateDemoThreat = async () => {
+    setBusy(true);
+    setError("");
+    setStatusMsg("");
+    try {
+      const res = await api.simulateDemoThreat();
+      setStatusMsg(res.message || "Demo threat triggered in AI Security Sentinel.");
+      if (voiceEnabled) {
+        speakAlert(
+          voiceLang === "hi-IN"
+            ? `Alert! ${user?.district_id || "UP-KNP"} mein unauthorized bank hijack bot attack detect hua hai. Kya main 4-lock security laga doon?`
+            : `Critical Alert! Unauthorized bank hijack bot attack detected in ${user?.district_id || "UP-KNP"}. Grant permission to execute 4-lock containment.`
+        );
+      }
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || "Demo simulation is unavailable in strict live mode.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleDecide = async (batchId, decision) => {
     setBusy(true);
@@ -561,6 +775,7 @@ export default function OfficerConsolePanel({ user }) {
     disputes: disputeOrders.length,
     support: openTicketsCount,
     appeals: pendingAppealsCount,
+    sentinel: sentinelData?.open_high_critical_count || 0,
   };
 
   return (
@@ -620,6 +835,38 @@ export default function OfficerConsolePanel({ user }) {
                 className="odop-off-btn-checkpoint disabled:opacity-50 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5"
               >
                 <Lock className="w-3.5 h-3.5" /> Checkpoint
+              </button>
+              <button
+                type="button"
+                onClick={toggleVoiceAlerts}
+                className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border ${
+                  voiceEnabled
+                    ? "bg-emerald-500/25 border-emerald-400/60 text-emerald-100"
+                    : "bg-slate-900/75 border-sky-400/35 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-emerald-300" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
+                Voice {voiceEnabled ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setVoiceLang((l) => (l === "hi-IN" ? "en-IN" : "hi-IN"))}
+                className="px-2.5 py-2 rounded-xl bg-slate-900/75 border border-sky-400/35 text-sky-200 hover:bg-slate-800 text-[11px] font-extrabold"
+                title="Switch Voice Alert Language (Hindi / English)"
+              >
+                {voiceLang === "hi-IN" ? "HI" : "EN"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleToggleAvailability}
+                className={`px-3 py-2 rounded-xl text-xs font-bold border disabled:opacity-50 ${
+                  (workload?.my_availability_status || "available") === "on_leave"
+                    ? "bg-amber-500/25 border-amber-400/60 text-amber-200"
+                    : "bg-cyan-500/20 border-cyan-400/50 text-cyan-100"
+                }`}
+              >
+                {(workload?.my_availability_status || "available") === "on_leave" ? "On Leave" : "Available"}
               </button>
             </div>
           </div>
@@ -754,6 +1001,142 @@ export default function OfficerConsolePanel({ user }) {
             <path d="M8 25l8-8 8 6 8-6 8 8-12 11-4-3-4 3L8 25Z" />
           </svg>
         </div>
+      </div>
+
+      {/* 2B. LIVE SENTINEL CRITICAL THREAT BANNER */}
+      {(sentinelData?.open_high_critical_count || 0) > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-rose-950/75 border border-rose-400/70 text-xs text-rose-100 shadow-[0_0_24px_rgba(244,63,94,0.35)]">
+          <div className="flex items-center gap-2.5">
+            <Radio className="w-4 h-4 text-rose-300 animate-pulse shrink-0" />
+            <span>
+              <strong>AI Security Sentinel Alert:</strong> {sentinelData.open_high_critical_count} active HIGH/CRITICAL
+              threat(s) detected in {user?.district_id || "your district"}. Permission requested to execute 4-Lock Containment.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("sentinel")}
+              className="px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-rose-300/40 text-rose-100 font-bold"
+            >
+              Inspect Threats
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                setPendingConfirm({
+                  title: "Grant Permission: Auto-Fix All Active Threats",
+                  detail: `Execute 4-Lock Containment (Force-Logout JWT + Device Block + Bank Payout Freeze + SHA-256 Audit Seal) on ${sentinelData.open_high_critical_count} open threat(s)? Self-Lockout Guard keeps your Officer account & laptop 100% safe.`,
+                  confirmLabel: "Grant Permission & Lock",
+                  tone: "danger",
+                  onConfirm: handleContainAllThreats,
+                })
+              }
+              className="odop-off-revoke-cta px-3.5 py-1.5 rounded-lg disabled:opacity-50 font-extrabold flex items-center gap-1.5"
+            >
+              <Zap className="w-3.5 h-3.5" /> Auto-Fix All Threats
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2C. AMAZON/FLIPKART-STYLE UNIVERSAL 1-SECOND X-RAY CASE LOOKUP */}
+      <div className="odop-off-panel p-4 space-y-3">
+        <form onSubmit={handleUniversalLookup} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1 flex items-center">
+            <Search className="w-4 h-4 text-sky-300/80 absolute left-3.5 pointer-events-none" />
+            <input
+              type="text"
+              value={lookupQuery}
+              onChange={(e) => setLookupQuery(e.target.value)}
+              maxLength={80}
+              placeholder="1-Second Case X-Ray Lookup: Enter Order ID (ORD-...), Ticket ID, Email, Phone, or Artisan Name..."
+              className="odop-off-input w-full pl-10 pr-3.5 py-2.5 rounded-xl text-xs"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={lookupBusy}
+              className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 shadow-[0_0_16px_rgba(56,189,248,0.4)]"
+            >
+              <Search className="w-3.5 h-3.5" /> {lookupBusy ? "Searching..." : "X-Ray Lookup"}
+            </button>
+            {lookupResult && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLookupResult(null);
+                  setLookupQuery("");
+                }}
+                className="px-3 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </form>
+
+        {lookupResult && (
+          <div className="space-y-2.5 pt-2 border-t border-sky-400/20">
+            <div className="text-xs font-bold text-sky-200">
+              Lookup Results for &ldquo;{lookupResult.query}&rdquo; in {lookupResult.district_id}:{" "}
+              <span className="text-amber-300">{lookupResult.total_matches} match(es)</span>
+            </div>
+            {lookupResult.total_matches === 0 ? (
+              <p className="text-xs text-slate-300">No matching orders, artisans, tickets, or incidents found in your district.</p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                {(lookupResult.orders || []).map((o) => (
+                  <div key={o.order_id} className="odop-off-item-card p-3 space-y-1.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-white">
+                        {o.product_title} <span className="font-mono text-cyan-300">({o.order_id})</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 text-[10px] font-extrabold">
+                        {o.diagnostic_stage}
+                      </span>
+                    </div>
+                    <div className="text-slate-300">
+                      Buyer: <strong className="text-white">{o.buyer_name}</strong> • Artisan:{" "}
+                      <strong className="text-white">{o.artisan_name}</strong> • Total: {formatInr(o.grand_total_inr)}
+                    </div>
+                    <div className="text-emerald-200 bg-emerald-950/50 border border-emerald-400/30 rounded-lg px-2.5 py-1.5">
+                      <strong>Diagnostic:</strong> {o.diagnostic_reason}
+                    </div>
+                  </div>
+                ))}
+                {(lookupResult.artisans || []).map((a) => (
+                  <div key={a.artisan_id} className="odop-off-item-card p-3 space-y-1 text-xs">
+                    <div className="font-bold text-white">
+                      Artisan: {a.display_name} ({a.craft_type || "ODOP"})
+                    </div>
+                    <div className="text-slate-300">
+                      Bank: {a.bank_linked ? `${a.account_masked} (${a.ifsc_code})` : "Not linked"} • KYC:{" "}
+                      <strong className={a.bank_kyc_verified ? "text-emerald-300" : "text-amber-300"}>
+                        {a.payout_frozen ? "FROZEN BY SENTINEL" : a.bank_kyc_verified ? "VERIFIED" : "PENDING"}
+                      </strong>
+                    </div>
+                  </div>
+                ))}
+                {(lookupResult.tickets || []).map((t) => (
+                  <div key={t.ticket_id} className="odop-off-item-card p-3 space-y-1 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-white">{t.subject}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[10px] font-bold uppercase">
+                        {t.requester_role}
+                      </span>
+                    </div>
+                    <div className="text-slate-300">
+                      {t.requester_name} • {t.ticket_id} • Assigned: {t.assigned_officer_name || "District Pool"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 3. DEDICATED AUDIT CHAIN & STATUS / ERROR ALERT SLOT */}
@@ -1199,10 +1582,36 @@ export default function OfficerConsolePanel({ user }) {
       {activeTab === "support" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="odop-off-panel p-5 space-y-4">
-            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-cyan-400" />
-              Artisan Support Tickets ({tickets.length})
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-cyan-400" />
+                Customer &amp; Artisan Support Tickets ({tickets.length})
+              </h3>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTicketScope("mine")}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                    ticketScope === "mine"
+                      ? "bg-amber-400 text-slate-950 border-amber-300"
+                      : "bg-slate-900/70 text-slate-300 border-slate-700"
+                  }`}
+                >
+                  My Queue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTicketScope("all")}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                    ticketScope === "all"
+                      ? "bg-amber-400 text-slate-950 border-amber-300"
+                      : "bg-slate-900/70 text-slate-300 border-slate-700"
+                  }`}
+                >
+                  All District
+                </button>
+              </div>
+            </div>
             {tickets.length === 0 ? (
               <p className="text-sm text-slate-300">No artisan support tickets in {(user?.district_id || "—")} yet.</p>
             ) : (
@@ -1221,8 +1630,22 @@ export default function OfficerConsolePanel({ user }) {
                         {t.status}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      {t.artisan_name} • {t.category} • {t.ticket_id}
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                      <span
+                        className={`px-1.5 py-0.5 rounded font-extrabold uppercase text-[10px] ${
+                          t.requester_role === "buyer"
+                            ? "bg-fuchsia-500/20 border border-fuchsia-400/45 text-fuchsia-200"
+                            : "bg-sky-500/20 border border-sky-400/45 text-sky-200"
+                        }`}
+                      >
+                        {t.requester_role === "buyer" ? "CUSTOMER" : "ARTISAN"}
+                      </span>
+                      <span>
+                        {t.requester_name || t.artisan_name} • {t.category} • {t.ticket_id}
+                      </span>
+                      {t.assigned_officer_name && (
+                        <span className="text-emerald-300/90">• Assigned: {t.assigned_officer_name}</span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-200">{t.message}</p>
                     {t.replies?.length > 0 && (
@@ -1402,6 +1825,172 @@ export default function OfficerConsolePanel({ user }) {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================
+          TAB 6: 24/7 AI SECURITY SENTINEL & MULTI-OFFICER LOAD BALANCER
+          ================================================================ */}
+      {activeTab === "sentinel" && (
+        <div className="space-y-5">
+          <div className="odop-off-panel-danger p-5 sm:p-6 space-y-4">
+            <AmbientWaveBackdrop />
+            <div className="relative z-10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                    <Radio className="w-5 h-5 text-rose-400" />
+                    24/7 AI Security Sentinel &amp; 4-Lock Auto-Containment ({sentinelData?.incidents?.length || 0})
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Real-time threat radar with 5-min dedup flood guard &amp; Self-Lockout Protection (your Officer account &amp; demo laptop can never be locked).
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleToggleAutoShield}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold border disabled:opacity-50 ${
+                      (workload?.my_auto_shield_enabled ?? sentinelData?.auto_shield_enabled)
+                        ? "bg-emerald-500/25 border-emerald-400/60 text-emerald-100"
+                        : "bg-slate-900/80 border-slate-600 text-slate-200"
+                    }`}
+                  >
+                    Auto-Shield: {(workload?.my_auto_shield_enabled ?? sentinelData?.auto_shield_enabled) ? "ON" : "Manual"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleSimulateDemoThreat}
+                    className="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-bold disabled:opacity-50"
+                  >
+                    Test Demo Threat
+                  </button>
+                  {(sentinelData?.open_high_critical_count || 0) > 0 && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        setPendingConfirm({
+                          title: "Auto-Fix All Active Threats",
+                          detail: `Execute 4-Lock Containment across all ${sentinelData.open_high_critical_count} active HIGH/CRITICAL incidents in ${user?.district_id}?`,
+                          confirmLabel: "Contain All Now",
+                          tone: "danger",
+                          onConfirm: handleContainAllThreats,
+                        })
+                      }
+                      className="odop-off-revoke-cta px-3.5 py-2 rounded-xl text-xs font-extrabold disabled:opacity-50 flex items-center gap-1.5"
+                    >
+                      <Zap className="w-3.5 h-3.5" /> Auto-Fix All ({sentinelData.open_high_critical_count})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {(sentinelData?.incidents || []).length === 0 ? (
+                <div className="flex items-center gap-2.5 text-sm text-emerald-200">
+                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                  <span>All clear — zero active security incidents detected in {user?.district_id || "your district"}.</span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {(sentinelData.incidents || []).map((inc) => (
+                    <div key={inc.incident_id} className="odop-off-item-card p-4 flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1.5 max-w-2xl">
+                        <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                              inc.severity === "CRITICAL"
+                                ? "bg-rose-600 text-white"
+                                : inc.severity === "HIGH"
+                                ? "bg-amber-500/25 border border-amber-400/50 text-amber-200"
+                                : "bg-sky-500/20 border border-sky-400/40 text-sky-200"
+                            }`}
+                          >
+                            {inc.severity}
+                          </span>
+                          <span>{inc.attack_type.replaceAll("_", " ").toUpperCase()}</span>
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
+                            Hits: {inc.hit_count}
+                          </span>
+                          <span className="text-[11px] font-mono text-slate-400">{inc.device_tag}</span>
+                        </div>
+                        <p className="text-xs text-slate-200">{inc.summary}</p>
+                        <p className="text-[11px] text-amber-200/90">
+                          <strong>AI Sentinel:</strong> {inc.ai_recommendation}
+                        </p>
+                        {inc.containment_actions?.length > 0 && (
+                          <div className="text-[11px] text-emerald-300 font-mono">
+                            Locked: {inc.containment_actions.join(" • ")}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        {inc.status === "open" ? (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() =>
+                              setPendingConfirm({
+                                title: "Grant Permission: 4-Lock Security Containment",
+                                detail: `Contain ${inc.incident_id} (${inc.attack_type})? This will revoke attacker JWTs, block attacker device (${inc.device_tag}), freeze affected artisan payouts, and seal the event in the SHA-256 ledger.`,
+                                confirmLabel: "Grant Permission & Lock",
+                                tone: "danger",
+                                onConfirm: () => handleContainIncident(inc.incident_id),
+                              })
+                            }
+                            className="odop-off-revoke-cta px-4 py-2 rounded-xl disabled:opacity-50 text-xs font-extrabold flex items-center gap-1.5"
+                          >
+                            <Lock className="w-3.5 h-3.5" /> Contain &amp; Lock
+                          </button>
+                        ) : (
+                          <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[11px] font-extrabold uppercase">
+                            CONTAINED
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Multi-Officer Round-Robin Workload Roster */}
+          <div className="odop-off-panel p-5 space-y-3">
+            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-sky-400" />
+              District Officer Round-Robin Load Distribution ({user?.district_id || "—"})
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {(workload?.officers || []).map((off) => (
+                <div key={off.officer_id} className="odop-off-item-card p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-white">
+                      {off.full_name} {off.is_me ? "(You)" : ""}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                        off.availability_status === "on_leave"
+                          ? "bg-amber-500/20 border border-amber-400/45 text-amber-200"
+                          : "bg-emerald-500/20 border border-emerald-400/45 text-emerald-200"
+                      }`}
+                    >
+                      {off.availability_status}
+                    </span>
+                  </div>
+                  <div className="text-slate-300">
+                    Active Queue: <strong className="text-sky-200">{off.open_tickets}</strong> ticket(s) • SLA Overdue:{" "}
+                    <strong className={off.overdue_tickets > 0 ? "text-rose-300" : "text-emerald-300"}>
+                      {off.overdue_tickets}
+                    </strong>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -344,8 +344,8 @@ export const api = Object.freeze({
       auth: true,
       idempotent: true,
     }),
-  listSupportTickets: () =>
-    apiRequest("/api/support/tickets", { auth: true }),
+  listSupportTickets: (scope = "all") =>
+    apiRequest(`/api/support/tickets?scope=${encodeURIComponent(scope === "mine" ? "mine" : "all")}`, { auth: true }),
   createSupportTicket: (payload) =>
     apiRequest("/api/support/tickets", {
       method: "POST",
@@ -368,5 +368,40 @@ export const api = Object.freeze({
       body: payload,
       auth: true,
       idempotent: true,
+    }),
+  // Phase 5: Universal Lookup, AI Tier-1 Concierge, Multi-Officer Load Balancer & 24/7 Security Sentinel
+  officerLookup: (query) =>
+    apiRequest(`/api/officer/lookup?q=${encodeURIComponent(String(query || "").trim().slice(0, 80))}`, { auth: true }),
+  supportAiTriage: (payload) =>
+    apiRequest("/api/support/ai-triage", {
+      method: "POST",
+      body: payload,
+      auth: true,
+    }),
+  getOfficerTeamWorkload: () =>
+    apiRequest("/api/officer/team/workload", { auth: true }),
+  updateOfficerAvailability: (payload) =>
+    apiRequest("/api/officer/profile/availability", {
+      method: "PATCH",
+      body: payload,
+      auth: true,
+    }),
+  listSecurityIncidents: () =>
+    apiRequest("/api/officer/security/incidents", { auth: true }),
+  containSecurityIncident: (incidentId, payload = {}) =>
+    apiRequest(`/api/officer/security/incidents/${requireValidId(incidentId, "incident ID")}/contain`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+    }),
+  containAllSecurityIncidents: () =>
+    apiRequest("/api/officer/security/incidents/contain-all", {
+      method: "POST",
+      auth: true,
+    }),
+  simulateDemoThreat: () =>
+    apiRequest("/api/officer/security/incidents/simulate-demo", {
+      method: "POST",
+      auth: true,
     }),
 });
