@@ -18,15 +18,21 @@ Security Guarantees:
 - Tamper-Evident Audit Chain: every inventory edit & QR packing seal logs to SHA-256 audit ledger.
 """
 
+import asyncio
 import hashlib
 import hmac
+import io
 import math
 import re
+import time
+import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, status
+import httpx
+from bson import Binary
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Path, Request, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -580,4 +586,184 @@ async def update_seller_order_status(
         "status": payload.new_status,
         "packing_seal_code": seal_code,
         "updated_at": now.isoformat(),
+    }
+
+
+# ==============================================================================
+# 6. POST /api/seller/products/upload-image (Real Artisan Craft Photo Upload)
+# ==============================================================================
+_MAX_PRODUCT_IMAGE_BYTES = 6 * 1024 * 1024  # 6 MB phone camera photo cap
+
+try:
+    from PIL import Image, ImageOps
+
+    Image.MAX_IMAGE_PIXELS = 25_000_000
+    _HAS_PIL_SELLER = True
+except Exception:
+    _HAS_PIL_SELLER = False
+
+
+def _detect_safe_product_mime(data: bytes) -> Optional[str]:
+    """Strict magic-byte verification for PNG, JPEG, and WebP (blocks SVG/HTML/polyglots)."""
+    if len(data) < 12:
+        return None
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _reencode_product_image(raw_bytes: bytes, detected_mime: str) -> tuple[bytes, str]:
+    """Fixes phone EXIF rotation, strips GPS/EXIF PII, and compresses cleanly to <=1080px WebP."""
+    if not _HAS_PIL_SELLER:
+        if len(raw_bytes) > 1_500_000:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Image compression library unavailable; keep photo under 1.5 MB.",
+            )
+        return raw_bytes, detected_mime
+    try:
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.mode not in ("RGB", "RGBA"):
+                img = img.convert("RGB")
+            img.thumbnail((1080, 1080), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            img.save(buf, format="WEBP", quality=84, method=4)
+            out = buf.getvalue()
+            if len(out) > 600_000:
+                buf = io.BytesIO()
+                img.save(buf, format="WEBP", quality=68, method=4)
+                out = buf.getvalue()
+            if len(out) > 800_000:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Compressed image still exceeds storage cap. Please upload a simpler photo.",
+                )
+            return out, "image/webp"
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not decode image. Please upload a valid JPEG, PNG, or WebP photo.",
+        )
+
+
+@router.post("/products/upload-image")
+async def upload_seller_product_image(
+    request: Request,
+    file: UploadFile = File(...),
+    user: Dict[str, Any] = Depends(require_roles("artisan")),
+) -> Dict[str, Any]:
+    """Hardened Artisan Craft Photo Upload (max 6 MB -> EXIF-stripped WebP -> Cloudinary CDN or MongoDB Media)."""
+    artisan = await _resolve_artisan_profile(user)
+    artisan_id = str(artisan["_id"])
+    check_rate_limit(f"seller_img_upload:{artisan_id}", max_requests=20, window_seconds=300)
+
+    chunks: List[bytes] = []
+    total = 0
+    try:
+        while True:
+            chunk = await file.read(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > _MAX_PRODUCT_IMAGE_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail="Product photo exceeds 6 MB limit. Please pick a smaller image.",
+                )
+            chunks.append(chunk)
+    finally:
+        await file.close()
+
+    raw_bytes = b"".join(chunks)
+    if not raw_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
+
+    detected_mime = _detect_safe_product_mime(raw_bytes)
+    if detected_mime is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image file. Only genuine JPEG, PNG, or WebP photos are allowed (SVG blocked).",
+        )
+
+    clean_bytes, final_mime = await asyncio.to_thread(_reencode_product_image, raw_bytes, detected_mime)
+    ext = "webp" if final_mime == "image/webp" else ("png" if final_mime == "image/png" else "jpg")
+    settings = get_settings()
+
+    image_url: Optional[str] = None
+    storage_mode = "mongodb_media"
+
+    # Path A: Signed Cloudinary CDN upload when credentials are configured
+    cloud_name = (getattr(settings, "CLOUDINARY_CLOUD_NAME", "") or "").strip()
+    cloud_key = (getattr(settings, "CLOUDINARY_API_KEY", "") or "").strip()
+    cloud_secret = (getattr(settings, "CLOUDINARY_API_SECRET", "") or "").strip()
+    if cloud_name and cloud_key and cloud_secret:
+        try:
+            ts = str(int(time.time()))
+            folder = "odop_bharat/products"
+            sig_payload = f"folder={folder}&timestamp={ts}{cloud_secret}"
+            signature = hashlib.sha1(sig_payload.encode("utf-8")).hexdigest()
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    f"https://api.cloudinary.com/v1_1/{cloud_name}/image/upload",
+                    data={
+                        "api_key": cloud_key,
+                        "timestamp": ts,
+                        "folder": folder,
+                        "signature": signature,
+                    },
+                    files={"file": (f"craft_{uuid.uuid4().hex[:12]}.{ext}", clean_bytes, final_mime)},
+                )
+            if resp.status_code == 200:
+                secure_url = (resp.json() or {}).get("secure_url")
+                if isinstance(secure_url, str) and secure_url.startswith("https://"):
+                    image_url = secure_url
+                    storage_mode = "cloudinary"
+        except Exception:
+            image_url = None
+
+    # Path B: Zero-config MongoDB Media fallback (returns public HTTPS URL on this API host)
+    if not image_url:
+        media_id = uuid.uuid4().hex
+        now = datetime.now(timezone.utc)
+        db = get_db()
+        await db["product_media"].insert_one(
+            {
+                "_id": media_id,
+                "artisan_id": artisan_id,
+                "user_id": str(user["_id"]),
+                "content_type": final_mime,
+                "size_bytes": len(clean_bytes),
+                "data": Binary(clean_bytes),
+                "created_at": now,
+            }
+        )
+        raw_host = (request.url.hostname or request.headers.get("host") or "").split(",")[0].split(":")[0].strip().lower()
+        if not raw_host or not re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", raw_host) or ".." in raw_host:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Public HTTPS host could not be verified for media URL. Configure Cloudinary or deploy on HTTPS.",
+            )
+        image_url = f"https://{raw_host}/api/products/media/{media_id}"
+
+    await append_audit_event(
+        action="product_image_uploaded",
+        actor_id=str(user["_id"]),
+        actor_role=user.get("role", "artisan"),
+        target_type="product_media",
+        target_id=image_url[-32:],
+        metadata={"artisan_id": artisan_id, "storage": storage_mode, "size_bytes": len(clean_bytes)},
+    )
+
+    return {
+        "image_url": image_url,
+        "storage": storage_mode,
+        "size_bytes": len(clean_bytes),
+        "content_type": final_mime,
     }

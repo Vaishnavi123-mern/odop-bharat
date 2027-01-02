@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 from pymongo import DESCENDING
 
 from core.audit import append_audit_event
@@ -111,6 +111,34 @@ async def list_public_products(
     cursor = db["products"].find(query).sort("created_at", DESCENDING).limit(limit)
     docs = await cursor.to_list(length=limit)
     return [_to_public_product(d) for d in docs]
+
+
+@router.get("/media/{media_id}")
+async def get_product_media(
+    request: Request,
+    media_id: str = Path(..., min_length=32, max_length=32, pattern=r"^[a-f0-9]{32}$"),
+) -> Response:
+    """Serves verified, EXIF-stripped artisan product images stored in MongoDB product_media."""
+    client_ip = (request.client.host if request.client else "unknown") or "unknown"
+    check_rate_limit(f"product_media_read:{client_ip}", max_requests=120, window_seconds=60)
+    db = get_db()
+    doc = await db["product_media"].find_one({"_id": media_id})
+    if doc is None or not doc.get("data"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product image not found.")
+    raw = bytes(doc["data"])
+    mime = str(doc.get("content_type") or "image/webp")
+    if mime not in ("image/webp", "image/jpeg", "image/png"):
+        mime = "image/webp"
+    return Response(
+        content=raw,
+        media_type=mime,
+        headers={
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Content-Security-Policy": "sandbox",
+        },
+    )
 
 
 @router.get("/{product_id}", response_model=ProductPublic)
