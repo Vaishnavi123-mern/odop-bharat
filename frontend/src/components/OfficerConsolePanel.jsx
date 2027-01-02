@@ -251,8 +251,16 @@ function AmbientWaveBackdrop() {
 
 /* ---------- Main Officer Console Component ---------- */
 
-export default function OfficerConsolePanel({ user }) {
-  const [activeTab, setActiveTab] = useState("batches");
+export default function OfficerConsolePanel({ user, activeSection, onSectionChange, onCountsChange }) {
+  const [internalActiveTab, setInternalActiveTab] = useState("batches");
+  const activeTab = activeSection || internalActiveTab;
+  const setActiveTab = useCallback(
+    (nextTab) => {
+      if (onSectionChange) onSectionChange(nextTab);
+      else setInternalActiveTab(nextTab);
+    },
+    [onSectionChange]
+  );
   const [summary, setSummary] = useState(null);
   const [queue, setQueue] = useState([]);
   const [escrowQueue, setEscrowQueue] = useState([]);
@@ -412,7 +420,16 @@ export default function OfficerConsolePanel({ user }) {
       }
     };
     const timer = window.setInterval(pollSentinel, 18000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    };
   }, [user?.role, user?.district_id, voiceEnabled, voiceLang, speakAlert]);
 
   const handleUniversalLookup = async (e) => {
@@ -755,6 +772,33 @@ export default function OfficerConsolePanel({ user }) {
     }
   };
 
+  const disputeOrders = escrowQueue.filter((o) => o.escrow_status === "disputed");
+  const eligibleEscrowCount = escrowQueue.filter((o) => o.escrow_status === "eligible_for_payout").length;
+  const openTicketsCount =
+    summary?.open_tickets_count ?? tickets.filter((t) => t.status !== "resolved").length;
+  const pendingAppealsCount = appeals.filter((a) => a.status === "pending_officer_review").length;
+  const openSentinelCount = sentinelData?.open_high_critical_count || 0;
+
+  useEffect(() => {
+    if (!onCountsChange) return;
+    onCountsChange({
+      batches: queue.length,
+      escrow: eligibleEscrowCount,
+      disputes: disputeOrders.length,
+      support: openTicketsCount,
+      appeals: pendingAppealsCount,
+      sentinel: openSentinelCount,
+    });
+  }, [
+    onCountsChange,
+    queue.length,
+    eligibleEscrowCount,
+    disputeOrders.length,
+    openTicketsCount,
+    pendingAppealsCount,
+    openSentinelCount,
+  ]);
+
   if (user?.role !== "verifier") {
     return (
       <div className="odop-off-panel p-8 text-center text-sm text-rose-300">
@@ -763,23 +807,17 @@ export default function OfficerConsolePanel({ user }) {
     );
   }
 
-  const disputeOrders = escrowQueue.filter((o) => o.escrow_status === "disputed");
-  const eligibleEscrowCount = escrowQueue.filter((o) => o.escrow_status === "eligible_for_payout").length;
-  const openTicketsCount =
-    summary?.open_tickets_count ?? tickets.filter((t) => t.status !== "resolved").length;
-  const pendingAppealsCount = appeals.filter((a) => a.status === "pending_officer_review").length;
-
   const tabCounts = {
     batches: queue.length,
     escrow: eligibleEscrowCount,
     disputes: disputeOrders.length,
     support: openTicketsCount,
     appeals: pendingAppealsCount,
-    sentinel: sentinelData?.open_high_critical_count || 0,
+    sentinel: openSentinelCount,
   };
 
   return (
-    <div className="odop-off-shell space-y-5">
+    <div className="odop-off-shell space-y-4">
       {/* 1. UP GOVERNMENT HERITAGE HERO HEADER */}
       <div className="odop-off-hero">
         <div className="odop-off-hero-bg" aria-hidden="true" />
@@ -1213,58 +1251,60 @@ export default function OfficerConsolePanel({ user }) {
         </div>
       )}
 
-      {/* 4. NAVIGATION TABS BAR WITH PENDING COUNT BADGES + UP MAP SILHOUETTE */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const isActive = activeTab === t.id;
-            const count = tabCounts[t.id] || 0;
+      {/* 4. NAVIGATION TABS BAR (Hidden when controlled by Officer Top Navbar) */}
+      {!activeSection && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const isActive = activeTab === t.id;
+              const count = tabCounts[t.id] || 0;
 
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`px-4 py-2.5 rounded-2xl text-xs sm:text-[13px] font-bold flex items-center gap-2 ${
-                  isActive ? "odop-off-tab-active" : "odop-off-tab"
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? "text-slate-950" : "text-sky-300"
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`px-4 py-2.5 rounded-2xl text-xs sm:text-[13px] font-bold flex items-center gap-2 ${
+                    isActive ? "odop-off-tab-active" : "odop-off-tab"
                   }`}
-                />
-                <span>{t.label}</span>
-                {count > 0 && (
-                  <span
-                    className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
-                      isActive
-                        ? "bg-slate-950 text-amber-300"
-                        : t.id === "disputes"
-                        ? "bg-rose-600 text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]"
-                        : "bg-sky-400 text-slate-950 shadow-[0_0_8px_rgba(56,189,248,0.6)]"
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      isActive ? "text-slate-950" : "text-sky-300"
                     }`}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                  />
+                  <span>{t.label}</span>
+                  {count > 0 && (
+                    <span
+                      className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
+                        isActive
+                          ? "bg-slate-950 text-amber-300"
+                          : t.id === "disputes" || t.id === "sentinel"
+                          ? "bg-rose-600 text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]"
+                          : "bg-sky-400 text-slate-950 shadow-[0_0_8px_rgba(56,189,248,0.6)]"
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-        <div className="hidden xl:flex items-center gap-2.5 pl-2">
-          <div className="w-10 h-px bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
-          <UPMiniMapSvg />
+          <div className="hidden xl:flex items-center gap-2.5 pl-2">
+            <div className="w-10 h-px bg-gradient-to-r from-transparent via-sky-400/70 to-transparent" />
+            <UPMiniMapSvg />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ================================================================
           TAB 1: GI BATCH VERIFICATION QUEUE + REVOKE QR PASSPORT
           ================================================================ */}
       {activeTab === "batches" && (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Pending Batch Verification Queue Card */}
           <div className="odop-off-panel p-5 sm:p-6">
             <AmbientWaveBackdrop />

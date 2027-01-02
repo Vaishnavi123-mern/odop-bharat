@@ -393,11 +393,13 @@ export const api = Object.freeze({
       method: "POST",
       body: payload,
       auth: true,
+      sendDeviceId: true,
     }),
   containAllSecurityIncidents: () =>
     apiRequest("/api/officer/security/incidents/contain-all", {
       method: "POST",
       auth: true,
+      sendDeviceId: true,
     }),
   simulateDemoThreat: () =>
     apiRequest("/api/officer/security/incidents/simulate-demo", {

@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Bell,
   Calculator,
   CheckCircle2,
   Compass,
+  FileText,
   Home,
   Lock,
   LogOut,
   Menu,
   MessageSquare,
   Phone,
+  PieChart,
+  QrCode,
+  Radio,
   RefreshCw,
   Shield,
   ShieldCheck,
@@ -72,8 +77,12 @@ export default function App() {
   const [user, setUser] = useState(() => loadSession()?.user || null);
   const [activeTab, setActiveTab] = useState(() => {
     const saved = loadSession()?.user;
-    return saved?.role === "artisan" ? "artisan" : "home";
+    if (saved?.role === "artisan") return "artisan";
+    if (saved?.role === "verifier") return "officer";
+    return "home";
   });
+  const [officerSection, setOfficerSection] = useState("batches");
+  const [officerTabCounts, setOfficerTabCounts] = useState({});
   const [authModalState, setAuthModalState] = useState(null); // { portal, lockPortal } | null
   const [infoModal, setInfoModal] = useState(null); // "about" | "contact" | null
   const [innerMobileNav, setInnerMobileNav] = useState(false);
@@ -96,7 +105,10 @@ export default function App() {
     if (activeTab === "artisan" && user?.role !== "artisan") {
       setActiveTab("home");
     }
-    if (activeTab === "officer" && user?.role !== "verifier") {
+    if (user?.role === "verifier" && activeTab !== "officer") {
+    setActiveTab("officer");
+  }
+  if (activeTab === "officer" && user?.role !== "verifier") {
       setActiveTab("home");
     }
     if ((activeTab === "subsidies" || activeTab === "chat") && user?.role !== "buyer") {
@@ -165,6 +177,8 @@ export default function App() {
     clearSession();
     setUser(null);
     setActiveChatId(null);
+    setOfficerSection("batches");
+    setOfficerTabCounts({});
     setActiveTab("home");
     setInnerMobileNav(false);
     if (isIdle) setIdleNotice(true);
@@ -197,6 +211,8 @@ export default function App() {
     setUnauthorizedHandler(() => {
       setUser(null);
       setActiveChatId(null);
+      setOfficerSection("batches");
+      setOfficerTabCounts({});
       setActiveTab("home");
     });
 
@@ -206,6 +222,7 @@ export default function App() {
         .then((freshUser) => {
           setUser(freshUser);
           if (freshUser?.role === "artisan") setActiveTab("artisan");
+          else if (freshUser?.role === "verifier") setActiveTab("officer");
         })
         .catch(() => {
           clearSession();
@@ -244,10 +261,11 @@ export default function App() {
   }, [user, handleLogout]);
 
   // Strict Role-Based Navigation Isolation (Seller Studio has NO outer navbar!)
+  const isOfficer = user?.role === "verifier";
   const navTabs = [
-    { id: "home", label: "Home", icon: Home, visible: true },
-    { id: "map", label: "3D UP Map (75)", icon: Compass, visible: true },
-    { id: "market", label: "Marketplace & QR", icon: ShoppingBag, visible: true },
+    { id: "home", label: "Home", icon: Home, visible: !isOfficer },
+    { id: "map", label: "3D UP Map (75)", icon: Compass, visible: !isOfficer },
+    { id: "market", label: "Marketplace & QR", icon: ShoppingBag, visible: !isOfficer },
     {
       id: "subsidies",
       label: "Aadhaar KYC",
@@ -264,6 +282,15 @@ export default function App() {
     { id: "officer", label: "Officer Console", icon: Shield, visible: user?.role === "verifier" },
   ].filter((t) => t.visible);
 
+  const officerNavTabs = [
+    { id: "batches", label: "GI & QR", icon: QrCode },
+    { id: "escrow", label: "Escrow & DBT", icon: FileText },
+    { id: "disputes", label: "Disputes", icon: MessageSquare },
+    { id: "support", label: "Support", icon: Bell },
+    { id: "appeals", label: "Appeals", icon: PieChart },
+    { id: "sentinel", label: "AI Sentinel", icon: Radio },
+  ];
+
   const authModal = authModalState && (
     <AuthModal
       initialPortal={authModalState.portal}
@@ -273,6 +300,8 @@ export default function App() {
       onGuestBrowse={() => setActiveTab("market")}
       onAuthSuccess={(loggedInUser) => {
         setIdleNotice(false);
+        setOfficerSection("batches");
+        setOfficerTabCounts({});
         setUser(loggedInUser);
         if (loggedInUser.role === "verifier") setActiveTab("officer");
         else if (loggedInUser.role === "artisan") setActiveTab("artisan");
@@ -500,7 +529,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setInnerMobileNav(false);
-                setActiveTab("home");
+                setActiveTab(isOfficer ? "officer" : "home");
               }}
               className="flex items-center gap-2.5 text-left min-w-0 shrink-0"
             >
@@ -521,22 +550,54 @@ export default function App() {
             <div className="hidden lg:block h-7 w-px bg-white/30 shrink-0" />
 
             <nav className="hidden lg:flex items-center gap-1.5 xl:gap-2">
-              {navTabs.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => handleNavigate(t.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
-                      activeTab === t.id ? "odop-cyan-pill-active" : "odop-nav-pill"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {t.label}
-                  </button>
-                );
-              })}
+              {isOfficer && activeTab === "officer"
+                ? officerNavTabs.map((t) => {
+                    const Icon = t.icon;
+                    const isActive = officerSection === t.id;
+                    const count = officerTabCounts[t.id] || 0;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setOfficerSection(t.id)}
+                        className={`px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
+                          isActive ? "odop-cyan-pill-active" : "odop-nav-pill"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{t.label}</span>
+                        {count > 0 && (
+                          <span
+                            className={`ml-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
+                              isActive
+                                ? "bg-slate-950 text-amber-300"
+                                : t.id === "disputes" || t.id === "sentinel"
+                                ? "bg-rose-600 text-white shadow-[0_0_8px_rgba(244,63,94,0.7)]"
+                                : "bg-sky-400 text-slate-950 shadow-[0_0_8px_rgba(56,189,248,0.6)]"
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                : navTabs.map((t) => {
+                    const Icon = t.icon;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => handleNavigate(t.id)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap ${
+                          activeTab === t.id ? "odop-cyan-pill-active" : "odop-nav-pill"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {t.label}
+                      </button>
+                    );
+                  })}
             </nav>
           </div>
 
@@ -581,25 +642,62 @@ export default function App() {
         {innerMobileNav && (
           <div className="relative z-10 lg:hidden border-t border-white/10 bg-[#05102d]/98 px-4 py-3 space-y-2">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {navTabs.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      handleNavigate(t.id);
-                      setInnerMobileNav(false);
-                    }}
-                    className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                      activeTab === t.id ? "odop-cyan-pill-active" : "odop-nav-pill"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{t.label}</span>
-                  </button>
-                );
-              })}
+              {isOfficer && activeTab === "officer"
+                ? officerNavTabs.map((t) => {
+                    const Icon = t.icon;
+                    const isActive = officerSection === t.id;
+                    const count = officerTabCounts[t.id] || 0;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setOfficerSection(t.id);
+                          setInnerMobileNav(false);
+                        }}
+                        className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-1.5 transition ${
+                          isActive ? "odop-cyan-pill-active" : "odop-nav-pill"
+                        }`}
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{t.label}</span>
+                        </span>
+                        {count > 0 && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none shrink-0 ${
+                              isActive
+                                ? "bg-slate-950 text-amber-300"
+                                : t.id === "disputes" || t.id === "sentinel"
+                                ? "bg-rose-600 text-white"
+                                : "bg-sky-400 text-slate-950"
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                : navTabs.map((t) => {
+                    const Icon = t.icon;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          handleNavigate(t.id);
+                          setInnerMobileNav(false);
+                        }}
+                        className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                          activeTab === t.id ? "odop-cyan-pill-active" : "odop-nav-pill"
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{t.label}</span>
+                      </button>
+                    );
+                  })}
             </div>
             <div className="sm:hidden pt-1">
               {user ? (
@@ -661,7 +759,12 @@ export default function App() {
         )}
 
         {activeTab === "officer" && user?.role === "verifier" && (
-          <OfficerConsolePanel user={user} />
+          <OfficerConsolePanel
+            user={user}
+            activeSection={officerSection}
+            onSectionChange={setOfficerSection}
+            onCountsChange={setOfficerTabCounts}
+          />
         )}
       </main>
 
