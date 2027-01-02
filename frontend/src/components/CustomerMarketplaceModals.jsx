@@ -167,6 +167,7 @@ export default function CustomerMarketplaceModals({
   const [pdpImageIdx, setPdpImageIdx] = useState(0);
   const [pdpImgError, setPdpImgError] = useState(false);
   const [pdpFailedThumbs, setPdpFailedThumbs] = useState(() => new Set());
+  const [cartFailedThumbs, setCartFailedThumbs] = useState(() => new Set());
   const [pdpZoom, setPdpZoom] = useState(false);
   const [pdpQty, setPdpQty] = useState(1);
   const [pdpChatOpen, setPdpChatOpen] = useState(false);
@@ -186,163 +187,352 @@ export default function CustomerMarketplaceModals({
   }, [activePdpProductId, activePdpMinQty]);
   return (
     <>
-      {/* ==================== CART & LIVE CHECKOUT DRAWER ==================== */}
-      {cartOpen && (
-        <div
-          onClick={() => setCartOpen(false)}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
-        >
+      {/* ==================== CENTERED 2-COLUMN ODOP EXPRESS CHECKOUT & CART MODAL ==================== */}
+      {cartOpen && (() => {
+        const estimatedGst = Math.round(cartSubtotal * 0.05);
+        const estimatedTotal = Math.round(cartSubtotal * 1.05);
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full bg-[#0c172b] border-l border-cyan-400/30 flex flex-col"
+            onClick={() => setCartOpen(false)}
+            className="fixed inset-0 z-50 bg-[#030814]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="w-5 h-5 text-cyan-400" />
-                <h2 className="font-bold text-lg text-white">Your ODOP Cart ({cartCount})</h2>
-              </div>
-              <button type="button" onClick={() => setCartOpen(false)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-3">
-              {cartDetails.length === 0 ? (
-                <p className="text-center text-sm text-slate-400 py-10">Your cart is empty.</p>
-              ) : (
-                cartDetails.map((item) => (
-                  <div
-                    key={item.product_id}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/80 border border-slate-800"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{item.product.title_en}</div>
-                      <div className="text-[11px] text-slate-400">{item.product.artisan_name}</div>
-                      <div className="text-xs font-bold text-amber-400 mt-0.5">
-                        {formatInr(item.product.unit_price_inr)} × {item.qty}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.product_id, -1)}
-                        className="w-6 h-6 rounded bg-slate-800 text-white text-xs font-bold"
-                      >
-                        −
-                      </button>
-                      <span className="w-5 text-center text-xs font-semibold">{item.qty}</span>
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.product_id, 1)}
-                        className="w-6 h-6 rounded bg-slate-800 text-white text-xs font-bold"
-                      >
-                        +
-                      </button>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl max-h-[92vh] rounded-2xl sm:rounded-3xl bg-[#071122] border border-cyan-400/40 shadow-[0_0_55px_rgba(34,211,238,0.18)] flex flex-col overflow-hidden my-auto"
+            >
+              {/* Sticky Top Header */}
+              <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-[#0a162b]/95 border-b border-slate-800/90">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+                    <ShoppingCart className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-extrabold text-base sm:text-lg text-white truncate">
+                      Your ODOP Cart &amp; Express Checkout ({cartCount})
+                    </h2>
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-emerald-300">
+                      <Lock className="w-3 h-3 shrink-0" />
+                      <span className="truncate">UP Govt Escrow Protected • 0% Middleman Commission</span>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-
-            <form onSubmit={handleCheckoutAll} className="p-5 border-t border-slate-800 bg-[#081020] space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  required
-                  maxLength={80}
-                  value={checkoutCity}
-                  onChange={(e) => setCheckoutCity(e.target.value)}
-                  placeholder="Shipping City"
-                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                />
-                <input
-                  type="text"
-                  required
-                  maxLength={60}
-                  value={checkoutCountry}
-                  onChange={(e) => setCheckoutCountry(e.target.value)}
-                  placeholder="Country"
-                  className="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-                />
-              </div>
-              <input
-                type="text"
-                maxLength={300}
-                value={checkoutNotes}
-                onChange={(e) => setCheckoutNotes(e.target.value)}
-                placeholder="Delivery instructions (optional)"
-                className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white"
-              />
-              {/* Payment Mode Selector: COD + Google Pay / UPI (Test) + Razorpay (Test) */}
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-300 font-semibold">
-                  <span>Payment Method</span>
-                  <span className="text-[10px] text-cyan-300">Server-Verified 5% GI GST</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: "cod", label: "COD", sub: "Pay on Delivery", Icon: Wallet },
-                    { id: "gpay_upi_test", label: "GPay / UPI", sub: "Test Mode", Icon: Smartphone },
-                    { id: "razorpay_test", label: "Razorpay", sub: "Test Mode", Icon: CreditCard },
-                  ].map(({ id, label, sub, Icon }) => {
-                    const active = checkoutPaymentMode === id;
-                    return (
+                <button
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  aria-label="Close cart"
+                  className="shrink-0 p-1.5 rounded-full bg-slate-900/90 border border-slate-700 hover:border-cyan-400/60 text-slate-300 hover:text-white transition"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable 2-Column Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  {/* LEFT COLUMN: CART ITEMS & HERITAGE TRUST (7 cols) */}
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                        Selected Heritage Crafts ({cartDetails.length})
+                      </h3>
+                      {cartDetails.length > 0 && (
+                        <span className="text-[11px] text-cyan-300 font-semibold">
+                          Direct from UP Artisans
+                        </span>
+                      )}
+                    </div>
+
+                    {cartDetails.length === 0 ? (
+                      <div className="rounded-2xl bg-[#0a162b]/90 border border-slate-800 p-8 text-center space-y-2.5">
+                        <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-300 mx-auto">
+                          <ShoppingCart className="w-6 h-6" />
+                        </div>
+                        <div className="text-sm font-bold text-white">Your ODOP cart is empty</div>
+                        <p className="text-xs text-slate-400">
+                          Explore authentic GI-verified crafts across 75 Uttar Pradesh districts.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {cartDetails.map((item) => {
+                          const itemImg = safeImageUrl(item.product.image_urls?.[0]);
+                          const showThumb = Boolean(itemImg) && !cartFailedThumbs.has(item.product_id);
+                          const itemTitle =
+                            lang === "hi" && item.product.title_hi
+                              ? item.product.title_hi
+                              : item.product.title_en;
+                          const itemLineTotal = Number(item.product.unit_price_inr || 0) * item.qty;
+                          return (
+                            <div
+                              key={item.product_id}
+                              className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#0a162b]/95 border border-slate-800 hover:border-cyan-400/35 transition"
+                            >
+                              {/* Product Thumbnail */}
+                              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#060f1f] border border-slate-800 overflow-hidden shrink-0 flex items-center justify-center">
+                                {showThumb ? (
+                                  <img
+                                    src={itemImg}
+                                    alt={itemTitle}
+                                    referrerPolicy="no-referrer"
+                                    onError={() =>
+                                      setCartFailedThumbs((prev) => {
+                                        const next = new Set(prev);
+                                        next.add(item.product_id);
+                                        return next;
+                                      })
+                                    }
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Sparkles className="w-6 h-6 text-cyan-400/40" />
+                                )}
+                              </div>
+
+                              {/* Item Info */}
+                              <div className="flex-1 min-w-0 space-y-1">
+                                <div className="text-xs sm:text-sm font-bold text-white truncate">
+                                  {itemTitle}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                                  <span className="text-cyan-300/90 font-medium truncate max-w-[160px]">
+                                    {item.product.artisan_name}
+                                  </span>
+                                  {item.product.district_id && (
+                                    <>
+                                      <span className="text-slate-600">•</span>
+                                      <span className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] text-slate-300">
+                                        {item.product.district_id}
+                                      </span>
+                                    </>
+                                  )}
+                                  {item.product.gi_tag_name && (
+                                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[9.5px] font-bold text-emerald-300">
+                                      GI
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2 pt-0.5">
+                                  <span className="text-xs sm:text-sm font-extrabold text-[#f5b942]">
+                                    {formatInr(itemLineTotal)}
+                                  </span>
+                                  <span className="text-[10.5px] text-slate-400">
+                                    ({formatInr(item.product.unit_price_inr)} × {item.qty})
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Quantity Stepper & Remove */}
+                              <div className="flex flex-col items-end gap-2 shrink-0">
+                                <div className="inline-flex items-center rounded-xl bg-[#071122] border border-slate-700 overflow-hidden">
+                                  <button
+                                    type="button"
+                                    onClick={() => updateCartQty(item.product_id, -1)}
+                                    aria-label="Decrease quantity"
+                                    className="px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white transition"
+                                  >
+                                    <Minus className="w-3 h-3" />
+                                  </button>
+                                  <span className="px-2.5 py-1 text-xs font-extrabold text-white min-w-[26px] text-center">
+                                    {item.qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => updateCartQty(item.product_id, 1)}
+                                    aria-label="Increase quantity"
+                                    className="px-2 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white transition"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                  </button>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => updateCartQty(item.product_id, -item.qty)}
+                                  className="text-[10.5px] text-slate-400 hover:text-rose-400 inline-flex items-center gap-1 transition"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Remove</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* UP Govt Escrow & Provenance Assurance Strip */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                      <div className="p-3 rounded-xl bg-[#0a162b]/80 border border-slate-800/90 flex items-start gap-2">
+                        <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="text-[11px] font-bold text-white">UP Govt Escrow</div>
+                          <div className="text-[10px] text-slate-400">0% commission DBT payout</div>
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#0a162b]/80 border border-slate-800/90 flex items-start gap-2">
+                        <FileText className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="text-[11px] font-bold text-white">5% GI GST Invoice</div>
+                          <div className="text-[10px] text-slate-400">Server-verified tax receipt</div>
+                        </div>
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#0a162b]/80 border border-slate-800/90 flex items-start gap-2">
+                        <QrCode className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                        <div>
+                          <div className="text-[11px] font-bold text-white">QR Passport</div>
+                          <div className="text-[10px] text-slate-400">SHA-256 origin certificate</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* RIGHT COLUMN: GLOWING CYAN DELIVERY & PAYMENT PANEL (5 cols) */}
+                  <div className="lg:col-span-5">
+                    <form
+                      onSubmit={handleCheckoutAll}
+                      className="rounded-2xl bg-[#0a162b]/95 border border-cyan-400/50 shadow-[0_0_30px_rgba(34,211,238,0.14)] p-4 sm:p-5 space-y-3.5"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-800/90">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+                          Delivery &amp; Payment
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold">
+                          Server-Verified GST
+                        </span>
+                      </div>
+
+                      {/* Quick-Pick Saved Addresses */}
+                      {Array.isArray(savedAddresses) && savedAddresses.length > 0 && (
+                        <div className="space-y-1">
+                          <div className="text-[10.5px] text-slate-400 font-medium">Saved Addresses</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {savedAddresses.slice(0, 3).map((addr, aIdx) => (
+                              <button
+                                key={addr.address_id || aIdx}
+                                type="button"
+                                onClick={() => {
+                                  if (addr.city) setCheckoutCity(addr.city);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#071122] border border-slate-700 hover:border-cyan-400/60 text-[10.5px] text-slate-200 hover:text-cyan-300 transition"
+                              >
+                                {addr.label || "Saved"}: {addr.city}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Shipping Inputs */}
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            required
+                            maxLength={80}
+                            value={checkoutCity}
+                            onChange={(e) => setCheckoutCity(e.target.value)}
+                            placeholder="Shipping City"
+                            className="px-3 py-2 rounded-xl bg-[#071122] border border-slate-700 focus:border-cyan-400/70 focus:outline-none text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            required
+                            maxLength={60}
+                            value={checkoutCountry}
+                            onChange={(e) => setCheckoutCountry(e.target.value)}
+                            placeholder="Country"
+                            className="px-3 py-2 rounded-xl bg-[#071122] border border-slate-700 focus:border-cyan-400/70 focus:outline-none text-xs text-white"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          maxLength={300}
+                          value={checkoutNotes}
+                          onChange={(e) => setCheckoutNotes(e.target.value)}
+                          placeholder="Delivery instructions (optional)"
+                          className="w-full px-3 py-2 rounded-xl bg-[#071122] border border-slate-700 focus:border-cyan-400/70 focus:outline-none text-xs text-white"
+                        />
+                      </div>
+
+                      {/* Payment Mode Selector: COD + Google Pay / UPI (Test) + Razorpay (Test) */}
+                      <div className="space-y-2 pt-0.5">
+                        <div className="flex items-center justify-between text-[11px] text-slate-300 font-semibold">
+                          <span>Payment Method</span>
+                          <span className="text-[10px] text-cyan-300">Encrypted Checkout</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: "cod", label: "COD", sub: "Pay on Delivery", Icon: Wallet },
+                            { id: "gpay_upi_test", label: "GPay / UPI", sub: "Test Mode", Icon: Smartphone },
+                            { id: "razorpay_test", label: "Razorpay", sub: "Test Mode", Icon: CreditCard },
+                          ].map(({ id, label, sub, Icon }) => {
+                            const active = checkoutPaymentMode === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={() => setCheckoutPaymentMode && setCheckoutPaymentMode(id)}
+                                className={`p-2 rounded-xl border text-left transition ${
+                                  active
+                                    ? "bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_14px_rgba(34,211,238,0.2)]"
+                                    : "bg-[#071122] border-slate-700/80 text-slate-300 hover:border-slate-500"
+                                }`}
+                              >
+                                <Icon className={`w-3.5 h-3.5 mb-1 ${active ? "text-cyan-300" : "text-slate-400"}`} />
+                                <div className="text-[11px] font-bold leading-tight">{label}</div>
+                                <div className="text-[9.5px] text-slate-400 leading-tight">{sub}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {checkoutPaymentMode === "gpay_upi_test" && (
+                          <input
+                            type="text"
+                            maxLength={100}
+                            value={checkoutUpiVpa}
+                            onChange={(e) => setCheckoutUpiVpa && setCheckoutUpiVpa(e.target.value)}
+                            placeholder="Google Pay / UPI ID (optional, e.g. name@okaxis)"
+                            className="w-full px-3 py-2 rounded-xl bg-[#071122] border border-cyan-500/50 text-xs text-white font-mono"
+                          />
+                        )}
+                      </div>
+
+                      {/* Order Summary Box */}
+                      <div className="p-3 rounded-xl bg-[#071122] border border-slate-800 space-y-1.5 text-xs">
+                        <div className="flex justify-between text-slate-400">
+                          <span>Craft Subtotal</span>
+                          <span className="text-slate-200">{formatInr(cartSubtotal)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-400">
+                          <span>Govt GI GST (5% Server)</span>
+                          <span className="text-slate-200">{formatInr(estimatedGst)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm font-extrabold text-white pt-1.5 border-t border-slate-800">
+                          <span>Total Payable</span>
+                          <span className="text-[#f5b942]">{formatInr(estimatedTotal)}</span>
+                        </div>
+                      </div>
+
                       <button
-                        key={id}
-                        type="button"
-                        onClick={() => setCheckoutPaymentMode && setCheckoutPaymentMode(id)}
-                        className={`p-2 rounded-xl border text-left transition ${
-                          active
-                            ? "bg-cyan-500/20 border-cyan-400 text-white"
-                            : "bg-slate-900/90 border-slate-700/80 text-slate-300 hover:border-slate-500"
-                        }`}
+                        type="submit"
+                        disabled={placingOrder || cartDetails.length === 0}
+                        className="w-full py-3 rounded-xl bg-gradient-to-b from-[#f7c14d] to-[#e0931d] hover:from-[#fbbf24] hover:to-[#d97706] text-[#09111f] font-extrabold text-sm shadow-[0_0_22px_rgba(245,185,66,0.32)] disabled:opacity-50 transition"
                       >
-                        <Icon className={`w-3.5 h-3.5 mb-1 ${active ? "text-cyan-300" : "text-slate-400"}`} />
-                        <div className="text-[11px] font-bold leading-tight">{label}</div>
-                        <div className="text-[9.5px] text-slate-400 leading-tight">{sub}</div>
+                        {placingOrder
+                          ? "Securing Server Order..."
+                          : checkoutPaymentMode === "cod"
+                          ? "Place COD Order (KYC Verified)"
+                          : checkoutPaymentMode === "gpay_upi_test"
+                          ? "Continue to Google Pay / UPI (Test)"
+                          : "Continue to Razorpay (Test)"}
                       </button>
-                    );
-                  })}
-                </div>
-                {checkoutPaymentMode === "gpay_upi_test" && (
-                  <input
-                    type="text"
-                    maxLength={100}
-                    value={checkoutUpiVpa}
-                    onChange={(e) => setCheckoutUpiVpa && setCheckoutUpiVpa(e.target.value)}
-                    placeholder="Google Pay / UPI ID (optional, e.g. name@okaxis)"
-                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-cyan-500/40 text-xs text-white font-mono"
-                  />
-                )}
-              </div>
-
-              <div className="space-y-0.5 pt-1 text-xs">
-                <div className="flex justify-between text-slate-400">
-                  <span>Craft Subtotal</span>
-                  <span>{formatInr(cartSubtotal)}</span>
-                </div>
-                <div className="flex justify-between text-sm font-bold text-white">
-                  <span>Payable (+5% GST on Server)</span>
-                  <span className="text-amber-400">{formatInr(Math.round(cartSubtotal * 1.05))}</span>
+                    </form>
+                  </div>
                 </div>
               </div>
-              <button
-                type="submit"
-                disabled={placingOrder || cartDetails.length === 0}
-                className="w-full py-3 rounded-xl bg-gradient-to-b from-[#f5b942] to-[#df9521] text-[#0b1120] font-bold text-sm disabled:opacity-50"
-              >
-                {placingOrder
-                  ? "Securing Server Order..."
-                  : checkoutPaymentMode === "cod"
-                  ? "Place COD Order (KYC Verified)"
-                  : checkoutPaymentMode === "gpay_upi_test"
-                  ? "Continue to Google Pay / UPI (Test)"
-                  : "Continue to Razorpay (Test)"}
-              </button>
-            </form>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ==================== FLIPKART/AMAZON-STYLE LIVE ORDER TRACKING MODAL ==================== */}
       {ordersModalOpen && (
