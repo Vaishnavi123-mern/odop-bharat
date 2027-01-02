@@ -25,14 +25,16 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Dict, List, Literal, Optional
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from config import get_settings
 from core.audit import append_audit_event
+from core.device_guard import extract_device_hash, extract_ip_hash
 from core.security import check_rate_limit, get_current_user, require_roles
+from routes.officer_sentinel import pick_least_loaded_officer, record_security_incident
 from db.mongo import get_db
 
 router = APIRouter(tags=["Phase 4 Escrow, DBT & Officer Governance"])
@@ -373,6 +375,7 @@ async def get_seller_payout_profile(
 @router.put("/api/seller/payout-profile")
 async def upsert_seller_payout_profile(
     payload: SellerPayoutProfileRequest,
+    request: Request,
     response: Response,
     user: Dict[str, Any] = Depends(require_roles("artisan")),
 ) -> Dict[str, Any]:
@@ -418,6 +421,27 @@ async def upsert_seller_payout_profile(
         {"$set": update_doc, "$setOnInsert": {"created_at": now}},
         upsert=True,
     )
+    if existing is not None and (
+        existing.get("account_masked") != masked or existing.get("ifsc_code") != payload.ifsc_code
+    ):
+        await record_security_incident(
+            district_id=district_id,
+            attack_type="bank_account_changed",
+            severity="HIGH",
+            summary=(
+                f"Artisan {artisan.get('display_name', artisan_id)} changed payout bank account "
+                f"from {existing.get('account_masked')} to {masked} ({payload.ifsc_code}). "
+                "DBT auto-locked pending Maker-Checker Officer Bank KYC."
+            ),
+            source_ip_hash=extract_ip_hash(request),
+            device_hash=extract_device_hash(request),
+            target_user_id=uid,
+            target_email=str(user.get("email") or ""),
+            ai_recommendation=(
+                "Verify directly with artisan before approving Bank KYC. If unauthorized, click "
+                "'Contain & Lock' to force-logout attacker and freeze payouts."
+            ),
+        )
     await append_audit_event(
         event_type="SELLER_PAYOUT_PROFILE_UPDATED",
         entity_type="artisan",
@@ -678,6 +702,7 @@ async def verify_artisan_payout_profile(
             "$set": {
                 "district_id": district_id,
                 "dbt_verified": True,
+                "payout_frozen": False,
                 "verification_status": "verified",
                 "verified_by_officer_id": uid,
                 "verified_at": now,
@@ -747,12 +772,17 @@ async def release_dbt_payout_to_artisan(
     artisan_id = str(order.get("artisan_id") or "")
     payout_prof = await db["seller_payout_profiles"].find_one(
         {"artisan_id": artisan_id},
-        {"account_masked": 1, "ifsc_code": 1, "upi_vpa": 1, "dbt_verified": 1},
+        {"account_masked": 1, "ifsc_code": 1, "upi_vpa": 1, "dbt_verified": 1, "payout_frozen": 1},
     )
     if payout_prof is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Artisan has not configured a Bank/IFSC or UPI payout profile yet.",
+        )
+    if bool(payout_prof.get("payout_frozen", False)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Artisan payout profile is frozen by Security Sentinel containment. Re-verify Bank KYC to unlock.",
         )
     if not bool(payout_prof.get("dbt_verified", False)):
         raise HTTPException(
@@ -975,7 +1005,8 @@ async def resolve_order_dispute(
 @router.get("/api/support/tickets")
 async def list_support_tickets(
     response: Response,
-    user: Dict[str, Any] = Depends(require_roles("artisan", "verifier")),
+    scope: str = Query(default="all", pattern="^(all|mine)$"),
+    user: Dict[str, Any] = Depends(require_roles("buyer", "artisan", "verifier")),
 ) -> List[Dict[str, Any]]:
     _set_no_cache_headers(response)
     uid = str(user["_id"])
@@ -983,17 +1014,24 @@ async def list_support_tickets(
     check_rate_limit(f"support_tkt_list:{uid}", max_requests=60, window_seconds=60)
     db = get_db()
 
-    if role == "artisan":
-        query: Dict[str, Any] = {"artisan_user_id": uid}
+    if role in ("artisan", "buyer"):
+        query: Dict[str, Any] = {"$or": [{"requester_user_id": uid}, {"artisan_user_id": uid}]}
     else:
         query = {"district_id": _require_officer_district(user)}
+        if scope == "mine":
+            query["assigned_officer_id"] = uid
 
     docs = await db["support_tickets"].find(query).sort("created_at", DESCENDING).limit(50).to_list(length=50)
     return [
         {
             "ticket_id": str(d["_id"]),
             "district_id": str(d.get("district_id") or ""),
-            "artisan_name": str(d.get("artisan_name") or "UP Artisan"),
+            "requester_role": str(d.get("requester_role") or "artisan"),
+            "requester_name": str(d.get("requester_name") or d.get("artisan_name") or "UP User"),
+            "artisan_name": str(d.get("artisan_name") or d.get("requester_name") or "UP Artisan"),
+            "assigned_officer_id": d.get("assigned_officer_id"),
+            "assigned_officer_name": d.get("assigned_officer_name"),
+            "sla_due_at": d["sla_due_at"].isoformat() if isinstance(d.get("sla_due_at"), datetime) else None,
             "category": str(d.get("category") or "general"),
             "subject": str(d.get("subject") or ""),
             "message": str(d.get("message") or ""),
@@ -1010,16 +1048,32 @@ async def create_support_ticket(
     payload: SupportTicketCreateRequest,
     response: Response,
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
-    user: Dict[str, Any] = Depends(require_roles("artisan")),
+    user: Dict[str, Any] = Depends(require_roles("buyer", "artisan")),
 ) -> Dict[str, Any]:
     _set_no_cache_headers(response)
     uid = str(user["_id"])
+    role = str(user.get("role"))
     check_rate_limit(f"support_tkt_create:{uid}", max_requests=10, window_seconds=300)
-    artisan = await _resolve_artisan(user)
-    district_id = _require_artisan_district(artisan, user)
     db = get_db()
 
-    open_count = await db["support_tickets"].count_documents({"artisan_user_id": uid, "status": "open"})
+    if role == "artisan":
+        artisan = await _resolve_artisan(user)
+        district_id = _require_artisan_district(artisan, user)
+        artisan_id_str = str(artisan["_id"])
+        requester_name = str(artisan.get("display_name") or user.get("full_name") or "UP Artisan")
+    else:
+        latest_order = await db["orders"].find_one({"buyer_user_id": uid}, sort=[("created_at", DESCENDING)])
+        district_id = str(
+            (latest_order.get("district_id") if latest_order else None)
+            or user.get("district_id")
+            or "UP-KNP"
+        ).strip().upper()
+        artisan_id_str = ""
+        requester_name = str(user.get("full_name") or "ODOP Customer")
+
+    open_count = await db["support_tickets"].count_documents(
+        {"$or": [{"requester_user_id": uid}, {"artisan_user_id": uid}], "status": "open"}
+    )
     if open_count >= _MAX_OPEN_TICKETS_PER_ARTISAN:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1028,14 +1082,22 @@ async def create_support_ticket(
 
     await _claim_idempotency_key(idempotency_key, uid, scope="support_ticket_create")
 
+    assigned = await pick_least_loaded_officer(db, district_id)
     now = datetime.now(timezone.utc)
+    sla_due = now + timedelta(hours=24)
     ticket_id = f"tkt_{uuid.uuid4().hex[:14]}"
     doc = {
         "_id": ticket_id,
-        "artisan_user_id": uid,
-        "artisan_id": str(artisan["_id"]),
-        "artisan_name": str(artisan.get("display_name") or user.get("full_name") or "UP Artisan"),
+        "requester_role": role,
+        "requester_user_id": uid,
+        "requester_name": requester_name,
+        "artisan_user_id": uid if role == "artisan" else "",
+        "artisan_id": artisan_id_str,
+        "artisan_name": requester_name,
         "district_id": district_id,
+        "assigned_officer_id": assigned["officer_id"],
+        "assigned_officer_name": assigned["officer_name"],
+        "sla_due_at": sla_due,
         "category": payload.category,
         "subject": payload.subject,
         "message": payload.message,
@@ -1050,11 +1112,19 @@ async def create_support_ticket(
         entity_type="support_ticket",
         entity_id=ticket_id,
         actor_user_id=uid,
-        metadata={"district_id": district_id, "category": payload.category},
+        metadata={
+            "district_id": district_id,
+            "requester_role": role,
+            "assigned_officer_id": assigned["officer_id"],
+            "category": payload.category,
+        },
     )
     return {
         "ticket_id": ticket_id,
         "district_id": district_id,
+        "requester_role": role,
+        "assigned_officer_name": assigned["officer_name"],
+        "sla_due_at": sla_due.isoformat(),
         "status": "open",
         "created_at": now.isoformat(),
     }
@@ -1065,7 +1135,7 @@ async def reply_support_ticket(
     payload: SupportTicketReplyRequest,
     response: Response,
     ticket_id: str = Path(..., pattern=_TICKET_ID_RE),
-    user: Dict[str, Any] = Depends(require_roles("artisan", "verifier")),
+    user: Dict[str, Any] = Depends(require_roles("buyer", "artisan", "verifier")),
 ) -> Dict[str, Any]:
     _set_no_cache_headers(response)
     uid = str(user["_id"])
@@ -1073,15 +1143,20 @@ async def reply_support_ticket(
     check_rate_limit(f"support_tkt_reply:{uid}", max_requests=25, window_seconds=60)
     db = get_db()
 
-    if role == "artisan":
-        flt: Dict[str, Any] = {"_id": ticket_id, "artisan_user_id": uid, "status": "open"}
+    if role in ("artisan", "buyer"):
+        flt: Dict[str, Any] = {
+            "_id": ticket_id,
+            "$or": [{"requester_user_id": uid}, {"artisan_user_id": uid}],
+            "status": "open",
+        }
     else:
         flt = {"_id": ticket_id, "district_id": _require_officer_district(user), "status": "open"}
 
     now = datetime.now(timezone.utc)
+    default_sender = "District Officer" if role == "verifier" else ("Customer" if role == "buyer" else "Artisan")
     reply_entry = {
         "sender_role": role,
-        "sender_name": str(user.get("full_name") or ("District Officer" if role == "verifier" else "Artisan"))[:80],
+        "sender_name": str(user.get("full_name") or default_sender)[:80],
         "message": payload.message,
         "created_at": now.isoformat(),
     }

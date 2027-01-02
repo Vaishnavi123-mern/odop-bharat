@@ -337,6 +337,7 @@ async def verify_otp(body: VerifyOtpRequest, request: Request) -> AuthResponse:
         user_id=str(user_doc["_id"]),
         role=user_doc["role"],
         district_id=user_doc.get("district_id"),
+        token_version=int(user_doc.get("token_version") or 0),
     )
     return AuthResponse(
         access_token=token_bundle["access_token"],

@@ -4,6 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from db.customer_indexes import ensure_customer_indexes
 from db.payment_indexes import ensure_payment_indexes
 from db.escrow_indexes import ensure_escrow_indexes
+from db.sentinel_indexes import ensure_sentinel_indexes
 
 
 async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
@@ -154,5 +155,6 @@ async def ensure_indexes(db: AsyncIOMotorDatabase) -> Dict[str, object]:
     await ensure_customer_indexes(db)
     await ensure_payment_indexes(db)
     await ensure_escrow_indexes(db)
+    await ensure_sentinel_indexes(db)
 
     return {"collections_indexed": 27, "status": "ok"}

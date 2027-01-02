@@ -112,6 +112,7 @@ def create_access_token(
     user_id: str,
     role: str,
     district_id: Optional[str] = None,
+    token_version: int = 0,
 ) -> Dict[str, Any]:
     settings = get_settings()
     now = datetime.now(timezone.utc)
@@ -124,6 +125,7 @@ def create_access_token(
         "district_id": district_id,
         "jti": jti,
         "type": "access",
+        "tv": int(token_version or 0),
         "iat": int(now.timestamp()),
         "exp": int(expires_at.timestamp()),
     }
@@ -197,6 +199,14 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User account not found or inactive.",
+        )
+
+    token_tv = int(payload.get("tv") or 0)
+    current_tv = int(user.get("token_version") or 0)
+    if token_tv < current_tv:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session invalidated by security containment. Please log in again.",
         )
 
     user["_token_jti"] = payload["jti"]

@@ -22,6 +22,7 @@ from routes import (
     customer_reviews_tracking,
     device_appeals,
     escrow_governance,
+    officer_sentinel,
     health,
     inquiries,
     kyc,
@@ -145,3 +146,4 @@ app.include_router(customer_cart.router)
 app.include_router(customer_reviews_tracking.router)
 app.include_router(customer_payments_invoice.router)
 app.include_router(escrow_governance.router)
+app.include_router(officer_sentinel.router)
