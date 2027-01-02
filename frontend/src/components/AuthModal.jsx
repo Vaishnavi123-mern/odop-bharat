@@ -5,10 +5,10 @@ import {
   BadgeCheck,
   BarChart3,
   CheckCircle2,
+  Edit3,
   Eye,
   EyeOff,
   Globe,
-  Info,
   KeyRound,
   LifeBuoy,
   Lock,
@@ -18,8 +18,12 @@ import {
   Palette,
   Phone,
   RefreshCw,
+  Send,
   Shield,
-  Sparkles,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  Store,
   User,
   UserCheck,
   Users,
@@ -34,24 +38,42 @@ const PORTAL_META = {
     subtitle: "Discover & Buy Authentic ODOP Products from UP",
     icon: Users,
     iconSources: ["/images/icon-customer.png", "/images/icon-customer.jpg"],
-    emblemSources: ["/images/icon-customer.png", "/images/icon-customer.jpg"],
-    frameSources: [
-      "/images/customer-frame-transparent.png",
-      "/images/customer-frame-black.png",
-      "/images/customer-frame-black.jpg",
-      "/images/customer-frame-black.webp",
+    emblemSources: ["/images/odop-logo-up.png", "/images/odop-logo-up.jpg", "/images/odop-logo.png"],
+    registerBgSources: [
+      "/images/customer-auth-register-bg.png",
+      "/images/customer-auth-register-bg.jpg",
+      "/images/customer-auth-login-bg.png",
+      "/images/card-customer-bg.png",
     ],
-    registerBgSources: [],
-    loginBgSources: [],
-    cardBorder: "border-sky-300/65 shadow-[0_0_40px_rgba(56,189,248,0.38)]",
+    loginBgSources: [
+      "/images/customer-auth-login-bg.png",
+      "/images/customer-auth-login-bg.jpg",
+      "/images/card-customer-bg.png",
+    ],
+    mobileBgSources: [
+      "/images/customer-auth-mobile-bg.png",
+      "/images/customer-auth-mobile-bg.jpg",
+      "/images/customer-auth-login-bg.png",
+      "/images/hero-bg.jpg",
+    ],
+    tirangaSources: [
+      "/images/customer-bottom-tiranga.png",
+      "/images/customer-bottom-tiranga.jpg",
+      "/images/seller-bottom-right-tiranga.png",
+    ],
+    heroGradientLogin:
+      "radial-gradient(ellipse 80% 65% at 22% 20%, rgba(56,189,248,0.34), transparent 62%), linear-gradient(160deg, #0b2a66 0%, #071b45 55%, #04102b 100%)",
+    heroGradientRegister:
+      "radial-gradient(ellipse 80% 65% at 78% 20%, rgba(34,211,238,0.34), transparent 62%), linear-gradient(200deg, #0b2a66 0%, #071b45 55%, #04102b 100%)",
+    cardBorder: "border-sky-300/75 shadow-[0_0_44px_rgba(56,189,248,0.42)]",
     badgeClass: "odop-badge-customer",
-    activePill: "odop-customer-tab-active",
-    submitBtn: "odop-customer-cta",
+    activePill: "odop-customer-pill-active",
+    submitBtn: "odop-customer-send-btn",
     inputClass: "odop-customer-input",
-    accentText: "text-amber-200/90",
-    linkText: "text-sky-300 hover:text-sky-200",
-    chipIconColor: "text-sky-200",
-    seamTint: "rgba(125,211,252,0.45)",
+    accentText: "text-cyan-300",
+    linkText: "text-cyan-300 hover:text-cyan-200",
+    chipIconColor: "text-amber-300",
+    seamTint: "rgba(125,211,252,0.65)",
   },
   artisan: {
     title: "Artisan Portal",
@@ -181,49 +203,6 @@ function SafeModalImg({ sources, alt, className, fallback = null }) {
       onError={() => setIdx((p) => p + 1)}
       className={className}
     />
-  );
-}
-
-function CustomerMandalaFrameLayer({ sources }) {
-  return (
-    <>
-      <div className="pointer-events-none select-none absolute inset-[6.2%_6.2%_5.2%_6.2%] rounded-[24px] overflow-hidden z-[1]">
-        <svg
-          viewBox="0 0 260 260"
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[265px] h-[265px] sm:w-[300px] sm:h-[300px] opacity-[0.14]"
-          fill="none"
-        >
-          <circle cx="130" cy="130" r="118" stroke="#f3c978" strokeWidth="1.2" strokeDasharray="4 4" />
-          <circle cx="130" cy="130" r="98" stroke="#f3c978" strokeWidth="1.4" />
-          <circle cx="130" cy="130" r="76" stroke="#fde68a" strokeWidth="1" />
-          <circle cx="130" cy="130" r="52" stroke="#f3c978" strokeWidth="1.2" />
-          <circle cx="130" cy="130" r="26" stroke="#fde68a" strokeWidth="1" />
-          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-            <g key={deg} transform={`rotate(${deg} 130 130)`}>
-              <path
-                d="M130 12c10 18 10 34 0 50-10-16-10-32 0-50Z"
-                stroke="#f3c978"
-                strokeWidth="1"
-              />
-              <path
-                d="M130 56c12 14 12 28 0 42-12-14-12-28 0-42Z"
-                stroke="#fde68a"
-                strokeWidth="0.9"
-              />
-              <circle cx="130" cy="18" r="2.2" fill="#f3c978" />
-            </g>
-          ))}
-        </svg>
-      </div>
-      <div className="pointer-events-none select-none absolute inset-0 z-[15]">
-        <SafeModalImg
-          sources={sources}
-          alt="Customer ODOP frame"
-          className="odop-customer-frame-img"
-          fallback={null}
-        />
-      </div>
-    </>
   );
 }
 
@@ -773,78 +752,207 @@ export default function AuthModal({
     );
   }
 
-  /* ---------- CUSTOMER PORTAL: BLACK-BACKED FRAME BLEND + 60FPS 3D FLIP ---------- */
+  /* ---------- CUSTOMER PORTAL: GLOWING SPLIT-CURTAIN (DESKTOP) + RESPONSIVE GLASS CARD (MOBILE) ---------- */
   if (isBuyer) {
-    const renderCustomerHeader = () => (
-      <div className="flex items-center gap-3 pr-7">
-        <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full shrink-0 flex items-center justify-center overflow-hidden odop-badge-customer ring-2 ring-amber-300/85 shadow-[0_0_12px_rgba(251,191,36,0.4)]">
-          <SafeModalImg
-            sources={activeMeta.iconSources}
-            alt="Customer Portal"
-            className="w-full h-full object-contain scale-105"
-            fallback={<Users className="w-5 h-5 text-white" />}
-          />
+    const customerHeroOnLeft = isLogin;
+
+    const customerBadges = [
+      { label: "Shop Local\nBuy Global", icon: ShoppingBag },
+      { label: "Trusted\nQuality", icon: ShieldCheck },
+      { label: "Support\nArtisans", icon: Star },
+    ];
+
+    const renderLotusDivider = () => (
+      <div className="flex items-center justify-center gap-2.5 my-2">
+        <span className="h-px w-14 sm:w-16 bg-gradient-to-r from-transparent via-amber-300/70 to-amber-300" />
+        <svg viewBox="0 0 40 24" className="w-7 h-4 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.75)]" fill="currentColor">
+          <path d="M20 2c2.5 5 3.6 9.5 0 15.5C16.4 11.5 17.5 7 20 2Z" />
+          <path d="M13 6c3.2 3.2 4.8 7 4.4 12.2-4.4-1.5-6.6-5.2-4.4-12.2Z" opacity="0.9" />
+          <path d="M27 6c-3.2 3.2-4.8 7-4.4 12.2 4.4-1.5 6.6-5.2 4.4-12.2Z" opacity="0.9" />
+          <path d="M6 12c4.2 1 7.2 3.2 9.4 7.2-4.4.8-7.8-1.4-9.4-7.2Z" opacity="0.75" />
+          <path d="M34 12c-4.2 1-7.2 3.2-9.4 7.2 4.4.8 7.8-1.4 9.4-7.2Z" opacity="0.75" />
+        </svg>
+        <span className="h-px w-14 sm:w-16 bg-gradient-to-l from-transparent via-amber-300/70 to-amber-300" />
+      </div>
+    );
+
+    const renderBottomTirangaImage = () => (
+      <SafeModalImg
+        sources={activeMeta.tirangaSources}
+        alt=""
+        className="pointer-events-none select-none absolute bottom-0 right-0 w-[62%] max-w-[235px] h-auto z-[12] drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+      />
+    );
+
+    const renderCustomerModeTabs = () => (
+      <div className="odop-customer-pill-wrap grid grid-cols-2 p-1 rounded-full">
+        <button
+          type="button"
+          onClick={() => switchMode("login")}
+          className={`py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 ${
+            isLogin ? "odop-customer-pill-active" : "text-slate-200/90 hover:text-white"
+          }`}
+        >
+          <User className="w-3.5 h-3.5 shrink-0" />
+          <span>Login (with OTP)</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => switchMode("register")}
+          className={`py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-200 ${
+            isRegister ? "odop-customer-pill-active" : "text-slate-200/90 hover:text-white"
+          }`}
+        >
+          <Edit3 className="w-3.5 h-3.5 shrink-0" />
+          <span>Register (with OTP)</span>
+        </button>
+      </div>
+    );
+
+    const renderCustomerOrGuest = (switchLabel, switchTarget, promptText) => (
+      <div className="space-y-2.5 pt-1">
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-sky-300/25" />
+          <span className="text-[11px] font-bold tracking-widest text-slate-200/90">OR</span>
+          <span className="h-px flex-1 bg-sky-300/25" />
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <h2 className="text-lg sm:text-[21px] font-extrabold text-white leading-tight whitespace-nowrap">
-              Customer Portal
-            </h2>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-[10px] font-semibold text-emerald-200 whitespace-nowrap">
-              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-300" />
-              GI Verified Marketplace
+
+        <div className="text-center text-xs text-slate-200/90">
+          {promptText}{" "}
+          <button
+            type="button"
+            onClick={() => switchMode(switchTarget)}
+            className="font-bold text-cyan-300 hover:text-cyan-200 hover:underline underline-offset-2"
+          >
+            {switchLabel}
+          </button>
+        </div>
+
+        {typeof onGuestBrowse === "function" && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onGuestBrowse();
+            }}
+            className="odop-customer-guest-btn w-full py-2.5 px-4 rounded-2xl text-xs font-semibold text-white flex items-center justify-center gap-2.5"
+          >
+            <Store className="w-4 h-4 text-cyan-300 shrink-0" />
+            <span className="text-left sm:text-center leading-snug">
+              Browse Public Marketplace &amp; Verify QR without Login →
             </span>
-          </div>
-          <p className="text-[11px] sm:text-xs text-amber-100/85 mt-0.5 truncate">
-            Discover &amp; Buy Authentic ODOP Products from UP
-          </p>
-        </div>
+          </button>
+        )}
       </div>
     );
 
     return (
       <div
         onClick={onClose}
-        className="odop-auth-backdrop fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto odop-no-scrollbar px-3 pb-6 pt-10 sm:px-5 sm:py-10"
+        className="odop-auth-backdrop fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto odop-no-scrollbar"
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className="odop-auth-modal-enter odop-flip-scene w-full max-w-[492px] my-auto"
+          className="odop-auth-modal-enter odop-customer-split-shell relative w-full max-w-[440px] md:max-w-[920px] max-h-[94dvh] rounded-[24px] overflow-hidden my-auto"
         >
-          <div className={`odop-flip-card ${isRegister ? "odop-flip-card-flipped" : ""}`}>
-            <div
-              className={`odop-flip-face odop-customer-card px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
-                isLogin ? "pointer-events-auto" : "pointer-events-none"
-              }`}
-              aria-hidden={!isLogin}
-            >
-              <CustomerMandalaFrameLayer sources={activeMeta.frameSources} />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3 right-3 md:top-4 md:right-4 z-40 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#071a3e]/85 hover:bg-sky-500/30 border border-sky-300/55 text-sky-100 hover:text-white flex items-center justify-center shadow-[0_0_14px_rgba(56,189,248,0.35)] transition"
+          >
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
+          </button>
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close modal"
-                className="absolute top-9 right-7 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
+          <div className="relative w-full max-h-[94dvh] overflow-y-auto md:overflow-hidden odop-no-scrollbar">
+            {/* MOBILE TOP HERO (< md only) */}
+            <div className="md:hidden relative px-4 pt-4 pb-5 text-center overflow-hidden">
+              <SafeModalImg
+                sources={activeMeta.mobileBgSources}
+                alt=""
+                className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-top opacity-70"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#041438]/75 via-[#061b47]/65 to-[#051536]" />
+
+              <div className="relative z-10 flex items-center gap-2 pr-10 mb-3 text-left">
+                <SafeModalImg
+                  sources={activeMeta.emblemSources}
+                  alt="ODOP Bharat"
+                  className="w-8 h-8 object-contain shrink-0 drop-shadow-[0_0_10px_rgba(125,211,252,0.75)]"
+                  fallback={<ShieldCheck className="w-7 h-7 text-amber-300 shrink-0" />}
+                />
+                <div className="leading-tight">
+                  <div className="text-sm font-extrabold tracking-tight">
+                    <span className="text-white">ODOP</span>{" "}
+                    <span className="text-amber-400">Bharat</span>
+                  </div>
+                  <div className="text-[10px] text-sky-100/85">One District One Product</div>
+                </div>
+              </div>
+
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="flex items-center justify-center gap-3">
+                  <div className="w-12 h-12 rounded-full odop-badge-customer flex items-center justify-center shrink-0 overflow-hidden">
+                    <SafeModalImg
+                      sources={activeMeta.iconSources}
+                      alt="Customer Portal"
+                      className="w-full h-full object-contain scale-105"
+                      fallback={<Users className="w-6 h-6 text-white" />}
+                    />
+                  </div>
+                  <div className="text-left leading-none">
+                    <div className="text-2xl font-black italic text-white drop-shadow">Customer</div>
+                    <div className="text-2xl font-black italic text-cyan-300 drop-shadow">Portal</div>
+                  </div>
+                </div>
+
+                <p className="text-xs font-medium text-sky-100/95 mt-2 max-w-[270px] leading-snug drop-shadow">
+                  Discover &amp; Buy Authentic ODOP Products from UP
+                </p>
+                {renderLotusDivider()}
+              </div>
+            </div>
+
+            {/* MAIN 2-COLUMN SPLIT GRID (DESKTOP) / GLASS CARD (MOBILE) */}
+            <div className="relative grid grid-cols-1 md:grid-cols-2 md:min-h-[575px] px-3 pb-4 md:p-0">
+              {/* SLOT 1 (LEFT ON DESKTOP): REGISTER FORM */}
+              <div
+                className={`${
+                  !customerHeroOnLeft ? "flex" : "hidden md:flex"
+                } flex-col justify-center odop-customer-mobile-card md:rounded-none md:border-0 md:shadow-none md:bg-transparent px-4 py-5 sm:px-6 md:px-9 md:py-7 odop-auth-form-slot ${
+                  !customerHeroOnLeft
+                    ? "opacity-100 translate-x-0 pointer-events-auto"
+                    : "md:opacity-0 md:-translate-x-4 md:pointer-events-none"
+                }`}
+                aria-hidden={customerHeroOnLeft}
               >
-                <X className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
+                <form onSubmit={handleStep1Submit} className="w-full max-w-[380px] mx-auto space-y-2.5">
+                  <fieldset disabled={customerHeroOnLeft} className="space-y-2.5 border-0 p-0 m-0 min-w-0">
+                    {renderPortalSwitcher()}
+                    {renderCustomerModeTabs()}
 
-              <form
-                onSubmit={handleStep1Submit}
-                className="relative z-10 px-2 py-2 sm:px-3 sm:py-3 flex flex-col justify-center space-y-4"
-              >
-                <fieldset disabled={!isLogin} className="space-y-4 border-0 p-0 m-0 min-w-0">
-                  {renderCustomerHeader()}
-                  {renderPortalSwitcher()}
-                  {renderModeToggle()}
+                    <div className="odop-customer-field-wrap">
+                      <User className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <label className="block text-[10px] font-semibold text-sky-200/85 leading-none mb-0.5">
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          minLength={2}
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full bg-transparent text-[13px] text-white placeholder:text-slate-300/60 focus:outline-none"
+                        />
+                      </div>
+                    </div>
 
-                  <div>
-                    <label className="text-xs font-medium text-slate-100/95 flex items-center gap-1.5 mb-1.5">
-                      Real Email Address (Temp-Mail Blocked)
-                      <Info className="w-3.5 h-3.5 text-slate-300/75" />
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-amber-200/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="odop-customer-field-wrap">
+                      <Mail className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
                       <input
                         type="email"
                         required
@@ -852,18 +960,144 @@ export default function AuthModal({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Enter your email"
-                        className="odop-customer-input w-full pl-9 pr-3 py-2.5 rounded-xl text-sm"
+                        className="flex-1 min-w-0 bg-transparent text-[13px] text-white placeholder:text-slate-300/60 focus:outline-none"
                       />
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="text-xs font-medium text-slate-100/95 flex items-center gap-1.5 mb-1.5">
-                      Password
-                      <Lock className="w-3.5 h-3.5 text-slate-300/75" />
-                    </label>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <div className="odop-customer-field-wrap">
+                      <Phone className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
+                      <span className="text-xs font-bold text-cyan-300 shrink-0">+91</span>
+                      <input
+                        type="tel"
+                        required
+                        inputMode="tel"
+                        maxLength={14}
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Enter mobile number"
+                        className="flex-1 min-w-0 bg-transparent text-[13px] text-white placeholder:text-slate-300/60 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="odop-customer-field-wrap">
+                      <Lock className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Create password"
+                        className="flex-1 min-w-0 bg-transparent text-[13px] text-white placeholder:text-slate-300/60 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="text-sky-200/80 hover:text-cyan-300 p-0.5 transition"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    <div className={`odop-customer-field-wrap ${passwordsMismatch ? "!border-rose-400" : ""}`}>
+                      <Lock className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
+                      <input
+                        type={showConfirmPassword ? "text" : "password"}
+                        required
+                        minLength={8}
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Confirm password"
+                        className="flex-1 min-w-0 bg-transparent text-[13px] text-white placeholder:text-slate-300/60 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                        className="text-sky-200/80 hover:text-cyan-300 p-0.5 transition"
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    {passwordsMismatch && (
+                      <div className="text-[11px] font-medium text-rose-300">Passwords do not match.</div>
+                    )}
+
+                    {error && isRegister && (
+                      <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-200">
+                        {error}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={busy || passwordsMismatch}
+                      className="odop-customer-send-btn w-full py-2.5 px-4 rounded-2xl disabled:opacity-60 font-bold text-sm flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>{busy ? "Sending Verification OTP..." : "Register on Customer Portal (Send OTP)"}</span>
+                    </button>
+
+                    {renderCustomerOrGuest("Login (with OTP)", "login", "Already have an account?")}
+                  </fieldset>
+                </form>
+              </div>
+
+              {/* SLOT 2 (RIGHT ON DESKTOP): LOGIN FORM */}
+              <div
+                className={`${
+                  customerHeroOnLeft ? "flex" : "hidden md:flex"
+                } flex-col justify-center odop-customer-mobile-card md:rounded-none md:border-0 md:shadow-none md:bg-transparent px-4 py-5 sm:px-6 md:px-9 md:py-8 odop-auth-form-slot ${
+                  customerHeroOnLeft
+                    ? "opacity-100 translate-x-0 pointer-events-auto"
+                    : "md:opacity-0 md:translate-x-4 md:pointer-events-none"
+                }`}
+                aria-hidden={!customerHeroOnLeft}
+              >
+                <form onSubmit={handleStep1Submit} className="w-full max-w-[380px] mx-auto space-y-3.5">
+                  <fieldset disabled={!customerHeroOnLeft} className="space-y-3.5 border-0 p-0 m-0 min-w-0">
+                    <div className="hidden md:flex items-center gap-3.5 pr-8">
+                      <div className="w-12 h-12 rounded-full odop-badge-customer flex items-center justify-center shrink-0 overflow-hidden">
+                        <SafeModalImg
+                          sources={activeMeta.iconSources}
+                          alt="Customer Portal"
+                          className="w-full h-full object-contain scale-105"
+                          fallback={<Users className="w-6 h-6 text-white" />}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-2xl font-extrabold text-white leading-tight">Customer Portal</h2>
+                        <p className="text-xs italic text-sky-200/85 mt-0.5">Discover • Shop • Support</p>
+                      </div>
+                    </div>
+
+                    {renderPortalSwitcher()}
+                    {renderCustomerModeTabs()}
+
+                    <div className="odop-customer-field-wrap">
+                      <Mail className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Enter your email"
+                        className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-slate-300/60 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="odop-customer-field-wrap">
+                      <Lock className="w-4 h-4 text-sky-200/85 shrink-0" />
+                      <span className="h-4 w-px bg-sky-300/25 shrink-0" />
                       <input
                         type={showPassword ? "text" : "password"}
                         required
@@ -871,238 +1105,166 @@ export default function AuthModal({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter password"
-                        className="odop-customer-input w-full pl-9 pr-10 py-2.5 rounded-xl text-sm"
+                        className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-slate-300/60 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-300/80 hover:text-sky-300 transition"
+                        className="text-sky-200/80 hover:text-cyan-300 p-0.5 transition"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
+
+                    {error && isLogin && (
+                      <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-200">
+                        {error}
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="odop-customer-send-btn w-full py-2.5 px-4 rounded-2xl disabled:opacity-60 font-bold text-sm flex items-center justify-center gap-2"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>{busy ? "Sending Verification OTP..." : "Login to Customer Portal (Send OTP)"}</span>
+                    </button>
+
+                    {renderCustomerOrGuest("Register (with OTP)", "register", "Don't have an account?")}
+                  </fieldset>
+                </form>
+              </div>
+
+              {/* DESKTOP SLIDING HERITAGE CURTAIN (EXACT ARTISAN-STYLE SMOOTH 560ms SLIDE) */}
+              <div
+                className={`hidden md:block absolute inset-y-0 left-0 w-1/2 z-20 overflow-hidden odop-auth-curtain ${
+                  customerHeroOnLeft ? "odop-auth-curtain-left" : "odop-auth-curtain-right"
+                }`}
+              >
+                <div
+                  className={`odop-auth-seam odop-auth-seam-right ${customerHeroOnLeft ? "opacity-100" : "opacity-0"}`}
+                  style={{ borderRightColor: activeMeta.seamTint }}
+                />
+                <div
+                  className={`odop-auth-seam odop-auth-seam-left ${!customerHeroOnLeft ? "opacity-100" : "opacity-0"}`}
+                  style={{ borderLeftColor: activeMeta.seamTint }}
+                />
+
+                {/* Curtain Layer A: Login Hero */}
+                <div
+                  className={`absolute inset-0 flex flex-col justify-between px-8 py-7 odop-auth-hero-layer ${
+                    customerHeroOnLeft
+                      ? "opacity-100 translate-x-0 pointer-events-auto"
+                      : "opacity-0 -translate-x-5 pointer-events-none"
+                  }`}
+                  style={{ background: activeMeta.heroGradientLogin }}
+                >
+                  <SafeModalImg
+                    sources={activeMeta.loginBgSources}
+                    alt=""
+                    className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-85"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#041232]/72 via-[#071d4d]/48 to-[#04102b]/78" />
+
+                  <div className="relative z-10 flex items-center gap-2.5">
+                    <SafeModalImg
+                      sources={activeMeta.emblemSources}
+                      alt="ODOP Bharat"
+                      className="w-10 h-10 object-contain drop-shadow-[0_0_12px_rgba(125,211,252,0.8)]"
+                      fallback={<ShieldCheck className="w-8 h-8 text-amber-300" />}
+                    />
+                    <div className="leading-tight">
+                      <div className="text-lg font-extrabold tracking-tight">
+                        <span className="text-white">ODOP</span>{" "}
+                        <span className="text-amber-400">Bharat</span>
+                      </div>
+                      <div className="text-[11px] text-sky-100/90">One District One Product</div>
+                    </div>
                   </div>
 
-                  {error && isLogin && (
-                    <div className="p-2.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-200">
-                      {error}
-                    </div>
-                  )}
+                  <div className="relative z-10 space-y-2.5 my-auto pb-16">
+                    <h3 className="text-[42px] leading-[1.03] font-black italic tracking-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]">
+                      <span className="block text-white">Customer</span>
+                      <span className="block text-cyan-300">Portal</span>
+                    </h3>
+                    <p className="text-sm font-semibold italic text-sky-50/95 max-w-[310px] leading-snug drop-shadow">
+                      Discover &amp; Buy Authentic ODOP Products from UP
+                    </p>
+                    <div className="w-fit">{renderLotusDivider()}</div>
 
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="odop-customer-cta w-full py-2.5 px-4 rounded-xl disabled:opacity-60 font-bold text-sm"
-                  >
-                    {busy ? "Sending Verification OTP..." : "Login to Customer Portal (Send OTP)"}
-                  </button>
-
-                  <div className="space-y-1.5 pt-0.5 text-center">
-                    <div className="text-xs text-slate-200/90">
-                      Don&apos;t have an account?{" "}
-                      <button
-                        type="button"
-                        onClick={() => switchMode("register")}
-                        className="font-bold text-sky-300 hover:text-sky-200 hover:underline underline-offset-2"
-                      >
-                        Register (with OTP)
-                      </button>
+                    <div className="grid grid-cols-3 gap-2 pt-1 max-w-[345px]">
+                      {customerBadges.map(({ label, icon: BIcon }) => (
+                        <div key={label} className="odop-customer-chip px-2.5 py-2 rounded-xl flex items-center gap-1.5">
+                          <BIcon className="w-4 h-4 text-amber-300 shrink-0" />
+                          <span className="text-[10px] font-semibold text-white leading-tight whitespace-pre-line">
+                            {label}
+                          </span>
+                        </div>
+                      ))}
                     </div>
-                    {renderGuestLink()}
                   </div>
-                </fieldset>
-              </form>
-            </div>
+                  
+                </div>
 
-            <div
-              className={`odop-flip-face odop-flip-face-back odop-customer-card px-6 pb-8 pt-9 sm:px-10 sm:pb-10 sm:pt-11 flex flex-col justify-center ${
-                isRegister ? "pointer-events-auto" : "pointer-events-none"
-              }`}
-              aria-hidden={!isRegister}
-            >
-              <CustomerMandalaFrameLayer sources={activeMeta.frameSources} />
+                {/* Curtain Layer B: Register Hero */}
+                <div
+                  className={`absolute inset-0 flex flex-col justify-between px-8 py-7 odop-auth-hero-layer ${
+                    !customerHeroOnLeft
+                      ? "opacity-100 translate-x-0 pointer-events-auto"
+                      : "opacity-0 translate-x-5 pointer-events-none"
+                  }`}
+                  style={{ background: activeMeta.heroGradientRegister }}
+                >
+                  <SafeModalImg
+                    sources={activeMeta.registerBgSources}
+                    alt=""
+                    className="pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center opacity-85"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#041232]/72 via-[#071d4d]/48 to-[#04102b]/78" />
 
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close modal"
-                className="absolute top-9 right-7 sm:top-14 sm:right-11 z-30 p-1.5 rounded-full text-slate-200/85 hover:text-white hover:bg-white/10 transition"
-              >
-                <X className="w-4 h-4 sm:w-5 sm:h-5" />
-              </button>
-
-              <form
-                onSubmit={handleStep1Submit}
-                className="relative z-10 px-2 py-2 sm:px-3 sm:py-3 space-y-3"
-              >
-                <fieldset disabled={!isRegister} className="space-y-3 border-0 p-0 m-0 min-w-0">
-                  {renderCustomerHeader()}
-                  {renderPortalSwitcher()}
-                  {renderModeToggle()}
-
-                  <div>
-                    <label className="text-[11.5px] font-medium text-slate-100/95 flex items-center gap-1.5 mb-1">
-                      <User className="w-3 h-3 text-slate-300/80" />
-                      Full Name
-                    </label>
-                    <div className="relative">
-                      <User className="w-3.5 h-3.5 text-slate-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="text"
-                        required
-                        minLength={2}
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Enter your full name"
-                        className="odop-customer-input w-full pl-9 pr-3 py-2 rounded-xl text-[13px]"
+                  <div className="relative z-10 flex items-center gap-3 pr-8">
+                    <div className="w-12 h-12 rounded-full odop-badge-customer flex items-center justify-center shrink-0 overflow-hidden">
+                      <SafeModalImg
+                        sources={activeMeta.iconSources}
+                        alt="Customer Portal"
+                        className="w-full h-full object-contain scale-105"
+                        fallback={<Users className="w-6 h-6 text-white" />}
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11.5px] font-medium text-slate-100/95 flex items-center gap-1.5 mb-1">
-                      Real Email Address (Temp-Mail Blocked)
-                      <Info className="w-3 h-3 text-slate-300/75" />
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-3.5 h-3.5 text-amber-200/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <input
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Enter your email"
-                        className="odop-customer-input w-full pl-9 pr-3 py-2 rounded-xl text-[13px]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-[11.5px] font-medium text-slate-100/95 flex items-center gap-1.5 mb-1">
-                      <Phone className="w-3 h-3 text-amber-300/90" />
-                      10-Digit Indian Mobile Number (1 Account per Number)
-                    </label>
-                    <div className="flex items-stretch gap-1.5">
-                      <span className="px-2.5 rounded-xl bg-[#040d22]/90 border border-sky-300/35 text-xs font-semibold text-slate-200 flex items-center justify-center shrink-0">
-                        +91
+                    <div>
+                      <div className="text-lg font-extrabold text-white leading-tight">Customer Portal</div>
+                      <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-300/45 text-[10.5px] font-semibold text-emerald-200">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-300" /> Discover &amp; Shop
                       </span>
-                      <div className="relative flex-1 min-w-0">
-                        <Phone className="w-3.5 h-3.5 text-slate-300/75 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="tel"
-                          required
-                          inputMode="tel"
-                          maxLength={14}
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="Enter your phone"
-                          className="odop-customer-input w-full pl-9 pr-3 py-2 rounded-xl text-[13px]"
-                        />
-                      </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-[11.5px] font-medium text-slate-100/95 flex items-center gap-1 mb-1">
-                        <Lock className="w-3 h-3 text-slate-300/80" />
-                        Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="w-3.5 h-3.5 text-slate-300/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Enter password"
-                          className="odop-customer-input w-full pl-8 pr-8 py-2 rounded-xl text-[13px]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-300/80 hover:text-sky-300 transition"
-                        >
-                          {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
-                    </div>
+                  <div className="relative z-10 space-y-2.5 my-auto pb-16">
+                    <h3 className="text-[40px] leading-[1.05] font-black tracking-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)]">
+                      <span className="block text-white">Start your</span>
+                      <span className="block text-cyan-300">journey.</span>
+                    </h3>
+                    <p className="text-sm font-semibold text-sky-50/95 max-w-[310px] leading-snug drop-shadow">
+                      Discover &amp; Buy Authentic ODOP Products from UP
+                    </p>
+                    <div className="w-fit">{renderLotusDivider()}</div>
 
-                    <div>
-                      <label className="text-[11.5px] font-medium text-slate-100/95 flex items-center gap-1 mb-1">
-                        <Lock className="w-3 h-3 text-slate-300/80" />
-                        Confirm Password
-                      </label>
-                      <div className="relative">
-                        <Lock className="w-3.5 h-3.5 text-slate-300/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type={showConfirmPassword ? "text" : "password"}
-                          required
-                          minLength={8}
-                          autoComplete="new-password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Confirm password"
-                          className={`odop-customer-input w-full pl-8 pr-8 py-2 rounded-xl text-[13px] ${
-                            passwordsMismatch ? "!border-rose-400" : ""
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-slate-300/80 hover:text-sky-300 transition"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="w-3.5 h-3.5" />
-                          ) : (
-                            <Eye className="w-3.5 h-3.5" />
-                          )}
-                        </button>
-                      </div>
+                    <div className="grid grid-cols-3 gap-2 pt-1 max-w-[345px]">
+                      {customerBadges.map(({ label, icon: BIcon }) => (
+                        <div key={label} className="odop-customer-chip px-2.5 py-2 rounded-xl flex items-center gap-1.5">
+                          <BIcon className="w-4 h-4 text-amber-300 shrink-0" />
+                          <span className="text-[10px] font-semibold text-white leading-tight whitespace-pre-line">
+                            {label}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
-
-                  {passwordsMismatch && (
-                    <div className="text-[11px] font-medium text-rose-300">
-                      Passwords do not match.
-                    </div>
-                  )}
-
-                  {error && isRegister && (
-                    <div className="p-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs text-rose-200">
-                      {error}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={busy || passwordsMismatch}
-                    className="odop-customer-cta w-full py-2.5 px-4 rounded-xl disabled:opacity-60 font-bold text-sm"
-                  >
-                    {busy ? "Sending Verification OTP..." : "Register on Customer Portal (Send OTP)"}
-                  </button>
-
-                  <div className="space-y-1 text-center pt-0.5">
-                    <div className="text-xs text-slate-200/90">
-                      Already have an account?{" "}
-                      <button
-                        type="button"
-                        onClick={() => switchMode("login")}
-                        className="font-bold text-sky-300 hover:text-sky-200 hover:underline underline-offset-2"
-                      >
-                        Login (with OTP)
-                      </button>
-                    </div>
-                    {renderGuestLink()}
-                  </div>
-                </fieldset>
-              </form>
+                  
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1129,6 +1291,7 @@ export default function AuthModal({
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
+
           <div
             className="md:hidden relative px-5 pt-5 pb-4 text-white overflow-hidden"
             style={{
